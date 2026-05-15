@@ -58,7 +58,7 @@ export default function MedicalNotifications() {
         {
             section: "Other", items: [
                 { icon: "fa-bell", label: "Notifications", path: "/medical/notifications", badge: unreadCount },
-                { icon: "fa-user", label: "My Profile", path: "/medical/profile" },
+
             ]
         },
     ];

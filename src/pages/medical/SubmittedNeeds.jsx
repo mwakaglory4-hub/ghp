@@ -89,14 +89,14 @@ export default function MySubmittedNeeds() {
     {
       section: "My Facility", items: [
         { icon: "fa-project-diagram", label: "Facility Projects", path: "/medical/projects" },
-        { icon: "fa-tools", label: "Submit Facility Need", path: "/medical/needs/submit" },
-        { icon: "fa-list-alt", label: "My Submitted Needs", path: "/medical/needs", badge: stats.received },
+        { icon: "fa-tools", label: "Submit Facility Need", path: "/medical/submit-need" },
+        { icon: "fa-list-alt", label: "My Submitted Needs", path: "/medical/needs-status", badge: stats.received },
       ]
     },
     {
       section: "Other", items: [
         { icon: "fa-bell", label: "Notifications", path: "/medical/notifications", badge: 2 },
-        { icon: "fa-user", label: "My Profile", path: "/medical/profile" },
+
       ]
     },
   ];

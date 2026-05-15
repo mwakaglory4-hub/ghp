@@ -87,7 +87,7 @@ export default function CitizenFeedback() {
       section: "Reports", items: [
         { icon: "fa-chart-bar", label: "Reports", path: "/admin/reports" },
         { icon: "fa-bell", label: "Notifications", path: "/admin/notifications", badge: 5 },
-        { icon: "fa-cog", label: "Settings", path: "/admin/settings" },
+
       ]
     },
   ];

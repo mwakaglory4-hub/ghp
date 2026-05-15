@@ -84,7 +84,7 @@ export default function CoordinatorDashboard() {
     {
       section: "Other", items: [
         { icon: "fa-bell", label: "Notifications", badge: 3, route: "/coordinator/notifications" },
-        { icon: "fa-user", label: "My Profile" },
+
       ]
     },
   ];

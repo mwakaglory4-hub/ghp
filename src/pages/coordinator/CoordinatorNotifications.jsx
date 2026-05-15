@@ -57,7 +57,7 @@ export default function CoordinatorNotifications() {
     {
       section: "Other", items: [
         { icon: "fa-bell", label: "Notifications", path: "/coordinator/notifications", badge: unreadCount },
-        { icon: "fa-user", label: "My Profile", path: "/coordinator/profile" },
+
       ]
     },
   ];

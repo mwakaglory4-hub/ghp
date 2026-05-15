@@ -83,7 +83,7 @@ export default function MedicalDashboard() {
     {
       section: "Other", items: [
         { icon: "fa-bell", label: "Notifications", path: "/medical/notifications", badge: 2 },
-        { icon: "fa-user", label: "My Profile", path: "/medical/profile" },
+
       ]
     },
   ];

@@ -14,7 +14,7 @@ const INITIAL_USERS = [
 const ROLE_CONFIG = {
   admin: { label: "Administrator", bg: "bg-red-100", text: "text-red-700" },
   medical_officer: { label: "Medical Officer", bg: "bg-blue-100", text: "text-blue-700" },
-  doctor: { label: "Doctor", bg: "bg-green-100", text: "text-green-700" }, // Ongeza hii kama hukuwa nayo
+  healthcoordinators: { label: "healthcoordinator", bg: "bg-green-100", text: "text-green-700" }, // Ongeza hii kama hukuwa nayo
 };
 
 const AVATAR_COLORS = ["#1B5E20", "#1565C0", "#E65100", "#6A1B9A", "#C62828", "#0D3B1F"];
@@ -141,10 +141,11 @@ export default function UserManagement() {
       ]
     },
     {
+
       section: "Reports", items: [
         { icon: "fa-chart-bar", label: "Reports", path: "/admin/reports" },
         { icon: "fa-bell", label: "Notifications", path: "/admin/notifications", badge: 5 },
-        { icon: "fa-cog", label: "Settings", path: "/admin/settings" },
+
       ]
     },
   ];
@@ -230,7 +231,7 @@ export default function UserManagement() {
               { icon: "fa-users", bg: "#E8F5E9", color: "#1B5E20", num: stats.total, label: "Total Users" },
               { icon: "fa-check-circle", bg: "#E8F5E9", color: "#1B5E20", num: stats.active, label: "Active" },
               { icon: "fa-ban", bg: "#F3F6F3", color: "#9E9E9E", num: stats.inactive, label: "Inactive" },
-              { icon: "fa-clipboard-list", bg: "#FFF3E0", color: "#E65100", num: stats.coordinators, label: "Coordinators" },
+              { icon: "fa-clipboard-list", bg: "#FFF3E0", color: "#E65100", num: stats.healthcoordinators, label: "healthcoordinators" },
               { icon: "fa-user-md", bg: "#F3E5F5", color: "#6A1B9A", num: stats.medical, label: "Medical Officers" },
             ].map(s => (
               <div key={s.label} style={{ background: "#fff", borderRadius: 10, padding: "0.8rem 1rem", border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem" }}>
@@ -347,8 +348,8 @@ export default function UserManagement() {
                   <label style={{ display: "block", fontSize: "0.76rem", fontWeight: 600, color: "#3A4F3C", marginBottom: 4 }}>Role <span style={{ color: "#C62828" }}>*</span></label>
                   <select value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} style={inputStyle}>
                     <option value="">-- Select Role --</option>
-                    <option value="health_official">Health Official</option>
-                    <option value="coordinator">Project Coordinator</option>
+                    {/* <option value="health_official">Health Official</option> */}
+                    <option value="healthcoordinator">healthcoordinator</option>
                     <option value="medical_officer">Medical Officer</option>
                   </select>
                 </div>

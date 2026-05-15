@@ -80,7 +80,7 @@ export default function CoordinatorProjects() {
     {
       section: "Other", items: [
         { icon: "fa-bell", label: "Notifications", path: "/coordinator/notifications", badge: 3 },
-        { icon: "fa-user", label: "My Profile", path: "/coordinator/profile" },
+
       ]
     },
   ];

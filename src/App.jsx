@@ -17,7 +17,7 @@ import MyProjects from './pages/coordinator/MyProjects'
 import CoordinatorNotifications from './pages/coordinator/CoordinatorNotifications'
 import ProgressHistory from './pages/coordinator/ProgressHistory'
 import MyFacilityProjects from './pages/medical/FacilityProjects'
-import SubmitNeed from './pages/medical/SubmitNeeds'
+import SubmitNeed from './pages/medical/SubmitFacilityNeeds'
 import MySubmittedNeeds from './pages/medical/SubmittedNeeds'
 import MedicalNotifications from './pages/medical/MedicalNotifications'
 

@@ -11,6 +11,9 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/add-user', [AuthController::class, 'addUser']);
 
+    Route::get('/projects', [ProjectController::class, 'index']);
+    Route::post('/projects', [ProjectController::class, 'store']);
+
 
     // Njia ya Admin kuongeza watumiaji wengine
     Route::post('/add-user', [AuthController::class, 'addUser']);
@@ -20,4 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Njia ya kupata taarifa za user aliyelogin
     Route::get('/users', [AuthController::class, 'index']);
-});
+}
+);
+
+Route::get('/public-projects', [ProjectController::class, 'publicProjects']);
