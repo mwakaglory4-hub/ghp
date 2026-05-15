@@ -1,29 +1,71 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\FacilityController;
+use App\Http\Controllers\Api\FacilityNeedController;
+use App\Http\Controllers\Api\FeedbackController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectUpdateController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController; // Hakikisha huu mstari upo!
 
-// 1. Njia ya Login (Haina ulinzi ili kila mtu apate nafasi ya kuingia)
-Route::post('/login', [AuthController::class, 'login']);
+// ============================================================
+// PUBLIC ROUTES (No Authentication Required)
+// ============================================================
 
-// 2. Njia zinazohitaji ulinzi (Middleware)
+// Authentication
+Route::post('/auth/login', [AuthController::class, 'login']);
+
+// Public Projects (Citizens can view)
+Route::get('/projects/public', [ProjectController::class, 'publicIndex']);
+
+// Public Feedback Submit (Citizens can submit)
+Route::post('/feedback', [FeedbackController::class, 'store']);
+
+// ============================================================
+// PROTECTED ROUTES (Authentication Required)
+// ============================================================
+
 Route::middleware('auth:sanctum')->group(function () {
-    Route::post('/add-user', [AuthController::class, 'addUser']);
 
-    Route::get('/projects', [ProjectController::class, 'index']);
-    Route::post('/projects', [ProjectController::class, 'store']);
+    // ── AUTH ──────────────────────────────────────────
+    Route::post('/auth/logout',          [AuthController::class, 'logout']);
+    Route::get('/auth/me',               [AuthController::class, 'me']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
 
+    // ── PROJECTS ──────────────────────────────────────
+    Route::get('/projects/stats',        [ProjectController::class, 'stats']);
+    Route::apiResource('/projects',      ProjectController::class);
 
-    // Njia ya Admin kuongeza watumiaji wengine
-    Route::post('/add-user', [AuthController::class, 'addUser']);
+    // ── PROJECT UPDATES ──────────────────────────────
+    Route::get('/projects/{projectId}/updates', [ProjectUpdateController::class, 'index']);
+    Route::post('/project-updates',             [ProjectUpdateController::class, 'store']);
+    Route::get('/project-updates/my',           [ProjectUpdateController::class, 'myUpdates']);
+    Route::delete('/project-updates/{id}',      [ProjectUpdateController::class, 'destroy']);
 
-    // Njia ya Logout
-    Route::post('/logout', [AuthController::class, 'logout']);
+    // ── USERS ─────────────────────────────────────────
+    Route::put('/users/{id}/toggle-status', [UserController::class, 'toggleStatus']);
+    Route::apiResource('/users',            UserController::class);
 
-    // Njia ya kupata taarifa za user aliyelogin
-    Route::get('/users', [AuthController::class, 'index']);
-}
-);
+    // ── FACILITIES ────────────────────────────────────
+    Route::apiResource('/facilities', FacilityController::class);
 
-Route::get('/public-projects', [ProjectController::class, 'publicProjects']);
+    // ── FEEDBACK ──────────────────────────────────────
+    Route::get('/feedback/stats',           [FeedbackController::class, 'stats']);
+    Route::put('/feedback/{id}/respond',    [FeedbackController::class, 'respond']);
+    Route::get('/feedback',                 [FeedbackController::class, 'index']);
+    Route::get('/feedback/{id}',            [FeedbackController::class, 'show']);
+    Route::delete('/feedback/{id}',         [FeedbackController::class, 'destroy']);
+
+    // ── FACILITY NEEDS ────────────────────────────────
+    Route::put('/facility-needs/{id}/respond', [FacilityNeedController::class, 'respond']);
+    Route::apiResource('/facility-needs',      FacilityNeedController::class);
+
+    // ── NOTIFICATIONS ─────────────────────────────────
+    Route::get('/notifications',                    [NotificationController::class, 'index']);
+    Route::put('/notifications/{id}/read',          [NotificationController::class, 'markRead']);
+    Route::post('/notifications/mark-all-read',     [NotificationController::class, 'markAllRead']);
+    Route::delete('/notifications/clear-all',       [NotificationController::class, 'clearAll']);
+    Route::delete('/notifications/{id}',            [NotificationController::class, 'destroy']);
+});

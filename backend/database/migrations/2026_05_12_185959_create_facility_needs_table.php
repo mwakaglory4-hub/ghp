@@ -6,40 +6,49 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('facility_needs', function (Blueprint $table) {
-            $table->id();
-
-            // Uhusiano na kituo pamoja na aliyetuma (Medical Officer)
-            $table->foreignId('facility_id')->constrained('facilities')->onDelete('cascade');
-            $table->foreignId('submitted_by')->constrained('users')->onDelete('cascade');
-
-            $table->string('need_title');
-            $table->string('need_type'); // Mfano: Vifaa tiba, Majengo, Madawa
+            $table->increments('id');
+            $table->unsignedInteger('facility_id');
+            $table->unsignedBigInteger('submitted_by');
+            $table->string('need_title', 255);
+            $table->enum('need_type', ['equipment', 'construction', 'medicine', 'other']);
             $table->text('description');
-            $table->integer('quantity')->default(1);
-            $table->enum('priority', ['normal', 'urgent', 'critical'])->default('normal');
-            $table->enum('status', ['pending', 'reviewed', 'approved', 'rejected'])->default('pending');
-
-            // Sehemu ya Admin kujibu
+            $table->string('quantity', 100)->nullable();
+            $table->enum('priority', ['high', 'medium', 'low'])->default('medium');
+            $table->enum('status', ['received', 'inprogress', 'approved', 'rejected'])->default('received');
             $table->text('admin_response')->nullable();
-            $table->foreignId('responded_by')->nullable()->constrained('users');
+            $table->unsignedBigInteger('responded_by')->nullable();
+            $table->unsignedBigInteger('linked_project')->nullable();
+            $table->timestamps();
 
-            // Kama hitaji likigeuka kuwa mradi (Project)
-            $table->foreignId('linked_project')->nullable()->constrained('health_projects')->onDelete('set null');
+            $table->foreign('facility_id')
+                  ->references('id')
+                  ->on('facilities')
+                  ->onDelete('restrict')
+                  ->onUpdate('cascade');
 
-            $table->timestamp('submitted_at')->useCurrent();
-            $table->timestamps(); // Hii inatengeneza updated_at
+            $table->foreign('submitted_by')
+                  ->references('id')
+                  ->on('users')
+                  ->onDelete('restrict')
+                  ->onUpdate('cascade');
+
+            $table->foreign('responded_by')
+                  ->references('id')
+                  ->on('users')
+                  ->onDelete('set null')
+                  ->onUpdate('cascade');
+
+            $table->foreign('linked_project')
+                  ->references('id')
+                  ->on('health_projects')
+                  ->onDelete('set null')
+                  ->onUpdate('cascade');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('facility_needs');

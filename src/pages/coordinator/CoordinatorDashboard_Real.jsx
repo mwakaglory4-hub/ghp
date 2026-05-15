@@ -73,18 +73,18 @@ export default function CoordinatorDashboard() {
   };
 
   const NAVITEMS = [
-    { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", route: "/coordinator/dashboard" }] },
+    { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard" }] },
     {
       section: "My Projects", items: [
-        { icon: "fa-project-diagram", label: "My Projects", route: "/coordinator/projects" },
-        { icon: "fa-chart-line", label: "Update Progress", route: "/coordinator/update-progress" },
-        { icon: "fa-history", label: "Progress History", route: "/coordinator/progress-history" },
+        { icon: "fa-project-diagram", label: "My Projects" },
+        { icon: "fa-chart-line", label: "Update Progress" },
+        { icon: "fa-history", label: "Progress History" },
       ]
     },
     {
       section: "Other", items: [
-        { icon: "fa-bell", label: "Notifications", badge: 3, route: "/coordinator/notifications" },
-
+        { icon: "fa-bell", label: "Notifications", badge: 3 },
+        { icon: "fa-user", label: "My Profile" },
       ]
     },
   ];
@@ -139,11 +139,7 @@ export default function CoordinatorDashboard() {
             </div>
             {section.items.map(item => (
               <div key={item.label}
-                onClick={() => {
-                  if (item.route) {
-                    navigate(item.route);
-                  }
-                }}
+                onClick={() => setActiveNav(item.label)}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.65rem",
                   padding: "0.6rem 1.2rem",

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class FacilityNeed extends Model
 {
+    protected $table = 'facility_needs';
+
     protected $fillable = [
         'facility_id',
         'submitted_by',
@@ -17,11 +19,15 @@ class FacilityNeed extends Model
         'status',
         'admin_response',
         'responded_by',
-        'linked_project'
     ];
 
     public function facility()
     {
-        return $this->belongsTo(Facility::class);
+        return $this->belongsTo(Facility::class, 'facility_id');
+    }
+
+    public function sender()
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
     }
 }

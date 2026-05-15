@@ -6,36 +6,34 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('project_updates', function (Blueprint $table) {
             $table->id();
-
-            // Uhusiano na mradi
-            $table->foreignId('project_id')->constrained('health_projects')->onDelete('cascade');
-
-            $table->integer('progress_percentage'); // 0-100
+            $table->unsignedBigInteger('project_id');
+            $table->integer('progress_percentage');
             $table->text('update_description');
             $table->text('challenges')->nullable();
-
-            // Sehemu ya picha na fedha
-            $table->string('photo')->nullable(); // Jina la file la picha litakalohifadhiwa
+            $table->string('photo', 500)->nullable();
             $table->decimal('budget_used', 15, 2)->default(0);
+            $table->unsignedBigInteger('updated_by');
+            $table->date('update_date');
+            $table->timestamps();
 
-            // Nani aliyetoa ripoti hii
-            $table->foreignId('updated_by')->constrained('users')->onDelete('cascade');
+            $table->foreign('project_id')
+                  ->references('id')
+                  ->on('health_projects')
+                  ->onDelete('cascade')
+                  ->onUpdate('cascade');
 
-            $table->date('update_date'); // Tarehe rasmi ya ripoti
-            $table->timestamps(); // Hii inatengeneza created_at yenyewe
+            $table->foreign('updated_by')
+                  ->references('id')
+                  ->on('users')
+                  ->onDelete('restrict')
+                  ->onUpdate('cascade');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('project_updates');

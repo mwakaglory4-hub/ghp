@@ -1,18 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
-const INITIAL_NOTIFICATIONS = [
-  { id: 1, title: "Project Overdue", message: "Maternal Health Program — Themi Ward is overdue by 3 months. Please update progress immediately.", type: "deadline", color: "red", is_read: false, sms_sent: true, created_at: "2024-10-01 08:30" },
-  { id: 2, title: "Deadline Approaching", message: "Construction of Elerai Dispensary ends in 7 days (Oct 31, 2024). Currently at 82%. Please ensure timely completion.", type: "deadline", color: "yellow", is_read: false, sms_sent: true, created_at: "2024-10-01 09:00" },
-  { id: 3, title: "New Project Assigned", message: "You have been assigned as coordinator for Polio Vaccination Campaign project. Please review project details.", type: "project", color: "green", is_read: false, sms_sent: true, created_at: "2024-09-30 14:00" },
-  { id: 4, title: "Progress Update Received", message: "Your progress update for Construction of Kaloleni Dispensary (65%) has been received by Admin.", type: "project", color: "blue", is_read: true, sms_sent: false, created_at: "2024-09-28 10:00" },
-  { id: 5, title: "Admin Comment", message: "Admin has reviewed your progress report for Elerai Dispensary. Please ensure roofing is completed before next update.", type: "project", color: "blue", is_read: true, sms_sent: false, created_at: "2024-09-25 11:00" },
-  { id: 6, title: "Budget Alert", message: "Kaloleni Dispensary has used 65% of its allocated budget. Please monitor spending for the remaining work.", type: "project", color: "yellow", is_read: true, sms_sent: false, created_at: "2024-09-20 09:00" },
-  { id: 7, title: "Project Completed", message: "Malaria Prevention Campaign has been marked as completed. Great work on the successful delivery!", type: "project", color: "green", is_read: true, sms_sent: false, created_at: "2024-09-15 16:00" },
-];
+import api from "../../api/axios";
 
 const TYPE_CONFIG = {
   project: { icon: "fa-project-diagram", bg: "#E8F5E9", color: "#1B5E20", label: "Project" },
+  feedback: { icon: "fa-comments", bg: "#E3F2FD", color: "#1565C0", label: "Feedback" },
+  facility_need: { icon: "fa-tools", bg: "#F3E5F5", color: "#6A1B9A", label: "Facility Need" },
   deadline: { icon: "fa-clock", bg: "#FFEBEE", color: "#C62828", label: "Deadline" },
   system: { icon: "fa-cog", bg: "#F3F6F3", color: "#6B8070", label: "System" },
 };
@@ -24,12 +17,75 @@ const COLOR_CONFIG = {
   blue: { dot: "#1565C0", bg: "#E3F2FD", color: "#1565C0" },
 };
 
-export default function CoordinatorNotifications() {
+export default function Notifications() {
   const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [typeF, setTypeF] = useState("");
   const [activeNav, setActiveNav] = useState("Notifications");
+
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+  useEffect(() => { fetchNotifications(); }, []);
+
+  const fetchNotifications = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/notifications");
+      setNotifications(res.data.notifications || []);
+    } catch (err) {
+      console.error("Error fetching notifications:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await api.post("/notifications/mark-all-read");
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+    } catch (err) {
+      console.error("Error marking notifications:", err);
+    }
+  };
+
+  const markRead = async (id) => {
+    try {
+      await api.put(`/notifications/${id}/read`);
+      setNotifications(prev => prev.map(n =>
+        n.id === id ? { ...n, is_read: true } : n
+      ));
+    } catch (err) {
+      console.error("Error marking notification:", err);
+    }
+  };
+
+  const deleteNotif = async (id) => {
+    try {
+      await api.delete(`/notifications/${id}`);
+      setNotifications(prev => prev.filter(n => n.id !== id));
+    } catch (err) {
+      console.error("Error deleting notification:", err);
+    }
+  };
+
+  const clearAll = async () => {
+    if (!window.confirm("Clear all notifications?")) return;
+    try {
+      await api.delete("/notifications/clear-all");
+      setNotifications([]);
+    } catch (err) {
+      console.error("Error clearing notifications:", err);
+    }
+  };
+
+  const handleLogout = async () => {
+    try { await api.post("/auth/logout"); } catch (e) { }
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
+  };
 
   const filtered = notifications.filter(n => {
     const matchFilter =
@@ -41,31 +97,37 @@ export default function CoordinatorNotifications() {
   });
 
   const unreadCount = notifications.filter(n => !n.is_read).length;
-  const markAllRead = () => setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-  const markRead = (id) => setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
-  const deleteNotif = (id) => setNotifications(prev => prev.filter(n => n.id !== id));
-
-  const NAVITEMS = [
-    { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", path: "/coordinator/dashboard" }] },
-    {
-      section: "My Projects", items: [
-        { icon: "fa-project-diagram", label: "My Projects", path: "/coordinator/projects" },
-        { icon: "fa-chart-line", label: "Update Progress", path: "/coordinator/update-progress" },
-        { icon: "fa-history", label: "Progress History", path: "/coordinator/progress-history" },
-      ]
-    },
-    {
-      section: "Other", items: [
-        { icon: "fa-bell", label: "Notifications", path: "/coordinator/notifications", badge: unreadCount },
-
-      ]
-    },
-  ];
 
   const FILTER_TABS = [
     { key: "all", label: "All", count: notifications.length },
-    { key: "unread", label: "Unread", count: notifications.filter(n => !n.is_read).length },
+    { key: "unread", label: "Unread", count: unreadCount },
     { key: "read", label: "Read", count: notifications.filter(n => n.is_read).length },
+  ];
+
+  const NAVITEMS = [
+    { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", path: "/admin/dashboard" }] },
+    {
+      section: "Projects", items: [
+        { icon: "fa-project-diagram", label: "All Projects", path: "/admin/projects" },
+        { icon: "fa-plus-circle", label: "Add Project", path: "/admin/projects/add" },
+      ]
+    },
+    {
+      section: "Management", items: [
+        { icon: "fa-users", label: "User Management", path: "/admin/users" },
+        { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
+        { icon: "fa-comments", label: "Citizen Feedback", path: "/admin/feedback", badge: 7 },
+      ]
+    },
+    {
+      section: "Reports", items: [
+        { icon: "fa-chart-bar", label: "Reports", path: "/admin/reports" },
+        {
+          icon: "fa-bell", label: "Notifications", path: "/admin/notifications",
+          badge: unreadCount
+        },
+      ]
+    },
   ];
 
   return (
@@ -82,22 +144,26 @@ export default function CoordinatorNotifications() {
         }}>
           <div style={{
             width: 36, height: 36, background: "#F9A825", borderRadius: 8,
-            display: "flex", alignItems: "center", justifyContent: "center", color: "#0D3B1F", fontSize: "0.9rem"
+            display: "flex", alignItems: "center", justifyContent: "center",
+            color: "#0D3B1F", fontSize: "0.9rem"
           }}>
             <i className="fas fa-heartbeat"></i>
           </div>
           <div>
-            <div style={{ color: "#fff", fontFamily: "'Playfair Display',serif", fontSize: "0.82rem", fontWeight: 700 }}>Arusha Health</div>
+            <div style={{
+              color: "#fff", fontFamily: "'Playfair Display',serif",
+              fontSize: "0.82rem", fontWeight: 700
+            }}>Arusha Health</div>
             <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.58rem" }}>Monitoring System</div>
           </div>
         </div>
         <div style={{
           margin: "0.7rem 1rem", padding: "0.32rem 0.7rem",
-          background: "rgba(230,81,0,0.15)", border: "1px solid rgba(230,81,0,0.3)",
-          borderRadius: 6, fontSize: "0.65rem", color: "#FFAB76", fontWeight: 600,
+          background: "rgba(249,168,37,0.12)", border: "1px solid rgba(249,168,37,0.25)",
+          borderRadius: 6, fontSize: "0.65rem", color: "#F9A825", fontWeight: 600,
           letterSpacing: "0.06em", textTransform: "uppercase", textAlign: "center"
         }}>
-          📋 Project Coordinator
+          ⚙️ Administrator
         </div>
         {NAVITEMS.map(section => (
           <div key={section.section}>
@@ -108,12 +174,13 @@ export default function CoordinatorNotifications() {
               {section.section}
             </div>
             {section.items.map(item => (
-              <div key={item.label} onClick={() => { setActiveNav(item.label); navigate(item.path); }}
+              <div key={item.label}
+                onClick={() => { setActiveNav(item.label); navigate(item.path); }}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.6rem 1.2rem",
-                  color: activeNav === item.label ? "#FFAB76" : "rgba(255,255,255,0.6)",
-                  background: activeNav === item.label ? "rgba(230,81,0,0.12)" : "transparent",
-                  borderLeft: activeNav === item.label ? "3px solid #E65100" : "3px solid transparent",
+                  color: activeNav === item.label ? "#F9A825" : "rgba(255,255,255,0.6)",
+                  background: activeNav === item.label ? "rgba(249,168,37,0.1)" : "transparent",
+                  borderLeft: activeNav === item.label ? "3px solid #F9A825" : "3px solid transparent",
                   fontSize: "0.8rem", fontWeight: 500, cursor: "pointer"
                 }}>
                 <i className={`fas ${item.icon}`} style={{ width: 15 }}></i>
@@ -131,16 +198,18 @@ export default function CoordinatorNotifications() {
         <div style={{ marginTop: "auto", padding: "1rem 1.2rem", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "0.7rem" }}>
             <div style={{
-              width: 34, height: 34, borderRadius: "50%", background: "#E65100",
+              width: 34, height: 34, borderRadius: "50%", background: "#1B5E20",
               display: "flex", alignItems: "center", justifyContent: "center",
               color: "#fff", fontWeight: 700, fontSize: "0.8rem"
-            }}>SK</div>
+            }}>
+              {user.name?.charAt(0) || "A"}
+            </div>
             <div>
-              <div style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 600 }}>Sarah Kimaro</div>
-              <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.62rem" }}>coordinator@arusha.go.tz</div>
+              <div style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 600 }}>{user.name}</div>
+              <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.62rem" }}>{user.email}</div>
             </div>
           </div>
-          <button onClick={() => navigate("/login")}
+          <button onClick={handleLogout}
             style={{
               display: "flex", alignItems: "center", gap: 6, width: "100%",
               padding: "0.45rem 0.75rem", background: "rgba(198,40,40,0.12)",
@@ -154,8 +223,6 @@ export default function CoordinatorNotifications() {
 
       {/* MAIN */}
       <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
-
-        {/* Topnav */}
         <div style={{
           background: "#fff", borderBottom: "1px solid #E0E8E0", padding: "0 1.6rem",
           height: 58, display: "flex", alignItems: "center", justifyContent: "space-between",
@@ -164,33 +231,18 @@ export default function CoordinatorNotifications() {
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
             Notifications
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
-            <button style={{
-              background: "#F3F6F3", border: "none", width: 36, height: 36,
-              borderRadius: 9, cursor: "pointer", color: "#3A4F3C", fontSize: "0.9rem",
-              display: "flex", alignItems: "center", justifyContent: "center", position: "relative"
-            }}>
-              <i className="fas fa-bell"></i>
-              {unreadCount > 0 && (
-                <span style={{
-                  position: "absolute", top: -3, right: -3, background: "#C62828",
-                  color: "#fff", fontSize: "0.55rem", fontWeight: 700, width: 15, height: 15,
-                  borderRadius: "50%", display: "flex", alignItems: "center",
-                  justifyContent: "center", border: "2px solid #fff"
-                }}>{unreadCount}</span>
-              )}
-            </button>
+          <div style={{
+            display: "flex", alignItems: "center", gap: 7, background: "#F3F6F3",
+            borderRadius: 20, padding: "0.3rem 0.9rem 0.3rem 0.4rem"
+          }}>
             <div style={{
-              display: "flex", alignItems: "center", gap: 7, background: "#F3F6F3",
-              borderRadius: 20, padding: "0.3rem 0.9rem 0.3rem 0.4rem"
+              width: 28, height: 28, borderRadius: "50%", background: "#1B5E20",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "#fff", fontSize: "0.7rem", fontWeight: 700
             }}>
-              <div style={{
-                width: 28, height: 28, borderRadius: "50%", background: "#E65100",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                color: "#fff", fontSize: "0.7rem", fontWeight: 700
-              }}>SK</div>
-              <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>Sarah Kimaro</span>
+              {user.name?.charAt(0) || "A"}
             </div>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>{user.name}</span>
           </div>
         </div>
 
@@ -202,24 +254,37 @@ export default function CoordinatorNotifications() {
             marginBottom: "1.2rem", flexWrap: "wrap", gap: "0.8rem"
           }}>
             <div>
-              <h2 style={{ fontFamily: "'Playfair Display',serif", fontSize: "1.25rem", color: "#0D1F0F", margin: 0 }}>
-                Notifications
-              </h2>
+              <h2 style={{
+                fontFamily: "'Playfair Display',serif", fontSize: "1.25rem",
+                color: "#0D1F0F", margin: 0
+              }}>Notifications</h2>
               <p style={{ fontSize: "0.78rem", color: "#6B8070", marginTop: 2 }}>
-                You have <strong style={{ color: "#C62828" }}>{unreadCount}</strong> unread notification{unreadCount !== 1 ? "s" : ""}
+                You have <strong style={{ color: "#C62828" }}>{unreadCount}</strong> unread
+                notification{unreadCount !== 1 ? "s" : ""}
               </p>
             </div>
-            {unreadCount > 0 && (
-              <button onClick={markAllRead}
+            <div style={{ display: "flex", gap: "0.6rem" }}>
+              {unreadCount > 0 && (
+                <button onClick={markAllRead}
+                  style={{
+                    background: "#fff", border: "1.5px solid #1B5E20", color: "#1B5E20",
+                    padding: "0.45rem 1rem", borderRadius: 7, fontSize: "0.78rem", fontWeight: 600,
+                    cursor: "pointer", display: "flex", alignItems: "center", gap: 5,
+                    fontFamily: "'DM Sans',sans-serif"
+                  }}>
+                  <i className="fas fa-check-double"></i> Mark All Read
+                </button>
+              )}
+              <button onClick={clearAll}
                 style={{
-                  background: "#fff", border: "1.5px solid #E65100", color: "#E65100",
+                  background: "#FFEBEE", border: "1.5px solid #FFCDD2", color: "#C62828",
                   padding: "0.45rem 1rem", borderRadius: 7, fontSize: "0.78rem", fontWeight: 600,
                   cursor: "pointer", display: "flex", alignItems: "center", gap: 5,
                   fontFamily: "'DM Sans',sans-serif"
                 }}>
-                <i className="fas fa-check-double"></i> Mark All Read
+                <i className="fas fa-trash-alt"></i> Clear All
               </button>
-            )}
+            </div>
           </div>
 
           {/* Stats */}
@@ -228,10 +293,16 @@ export default function CoordinatorNotifications() {
             gap: "0.8rem", marginBottom: "1.2rem"
           }}>
             {[
-              { icon: "fa-bell", bg: "#FFF3E0", color: "#E65100", num: notifications.length, label: "Total" },
+              { icon: "fa-bell", bg: "#E8F5E9", color: "#1B5E20", num: notifications.length, label: "Total" },
               { icon: "fa-envelope", bg: "#FFEBEE", color: "#C62828", num: unreadCount, label: "Unread" },
-              { icon: "fa-exclamation-triangle", bg: "#FFEBEE", color: "#C62828", num: notifications.filter(n => n.type === "deadline").length, label: "Deadline Alerts" },
-              { icon: "fa-mobile-alt", bg: "#E3F2FD", color: "#1565C0", num: notifications.filter(n => n.sms_sent).length, label: "SMS Sent" },
+              {
+                icon: "fa-clock", bg: "#FFEBEE", color: "#C62828",
+                num: notifications.filter(n => n.type === "deadline").length, label: "Deadline Alerts"
+              },
+              {
+                icon: "fa-mobile-alt", bg: "#E3F2FD", color: "#1565C0",
+                num: notifications.filter(n => n.sms_sent).length, label: "SMS Sent"
+              },
             ].map(s => (
               <div key={s.label} style={{
                 background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
@@ -267,19 +338,19 @@ export default function CoordinatorNotifications() {
                 <button key={t.key} onClick={() => setFilter(t.key)}
                   style={{
                     padding: "0.4rem 0.9rem", borderRadius: 7, border: "none",
-                    background: filter === t.key ? "#E65100" : "transparent",
+                    background: filter === t.key ? "#1B5E20" : "transparent",
                     color: filter === t.key ? "#fff" : "#6B8070",
                     fontSize: "0.78rem", fontWeight: 600, cursor: "pointer",
-                    fontFamily: "'DM Sans',sans-serif", display: "flex", alignItems: "center", gap: 5
+                    fontFamily: "'DM Sans',sans-serif",
+                    display: "flex", alignItems: "center", gap: 5
                   }}>
                   {t.label}
                   <span style={{
                     background: filter === t.key ? "rgba(255,255,255,0.25)" : "#E8EDE8",
                     color: filter === t.key ? "#fff" : "#6B8070",
-                    fontSize: "0.62rem", fontWeight: 700, padding: "1px 6px", borderRadius: 10
-                  }}>
-                    {t.count}
-                  </span>
+                    fontSize: "0.62rem", fontWeight: 700,
+                    padding: "1px 6px", borderRadius: 10
+                  }}>{t.count}</span>
                 </button>
               ))}
             </div>
@@ -291,6 +362,8 @@ export default function CoordinatorNotifications() {
               }}>
               <option value="">All Types</option>
               <option value="project">Project</option>
+              <option value="feedback">Feedback</option>
+              <option value="facility_need">Facility Need</option>
               <option value="deadline">Deadline</option>
               <option value="system">System</option>
             </select>
@@ -303,7 +376,7 @@ export default function CoordinatorNotifications() {
               display: "flex", justifyContent: "space-between", alignItems: "center"
             }}>
               <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>
-                <i className="fas fa-bell" style={{ color: "#E65100", marginRight: 6 }}></i>
+                <i className="fas fa-bell" style={{ color: "#1B5E20", marginRight: 6 }}></i>
                 Notifications
               </span>
               <span style={{ fontSize: "0.75rem", color: "#6B8070" }}>
@@ -311,7 +384,16 @@ export default function CoordinatorNotifications() {
               </span>
             </div>
 
-            {filtered.length === 0 ? (
+            {loading ? (
+              <div style={{ textAlign: "center", padding: "3rem", color: "#6B8070" }}>
+                <div style={{
+                  width: 36, height: 36, border: "3px solid #E8EDE8",
+                  borderTop: "3px solid #1B5E20", borderRadius: "50%",
+                  animation: "spin 0.8s linear infinite", margin: "0 auto 0.8rem"
+                }}></div>
+                Loading notifications...
+              </div>
+            ) : filtered.length === 0 ? (
               <div style={{ textAlign: "center", padding: "3rem", color: "#6B8070" }}>
                 <i className="fas fa-bell-slash" style={{
                   fontSize: "2rem", display: "block",
@@ -321,17 +403,17 @@ export default function CoordinatorNotifications() {
               </div>
             ) : filtered.map(n => {
               const tc = TYPE_CONFIG[n.type] || TYPE_CONFIG.system;
-              const cc = COLOR_CONFIG[n.color];
+              const cc = COLOR_CONFIG[n.color] || COLOR_CONFIG.blue;
               return (
-                <div key={n.id} onClick={() => markRead(n.id)}
+                <div key={n.id} onClick={() => !n.is_read && markRead(n.id)}
                   style={{
                     padding: "1rem 1.2rem", borderBottom: "1px solid #F3F6F3",
-                    background: n.is_read ? "#fff" : "#FFF8F0",
+                    background: n.is_read ? "#fff" : "#F0F7F0",
                     display: "flex", alignItems: "flex-start", gap: "0.9rem",
-                    cursor: "pointer", transition: "background 0.2s"
+                    cursor: n.is_read ? "default" : "pointer", transition: "background 0.2s"
                   }}
                   onMouseEnter={e => e.currentTarget.style.background = "#FAFCFA"}
-                  onMouseLeave={e => e.currentTarget.style.background = n.is_read ? "#fff" : "#FFF8F0"}>
+                  onMouseLeave={e => e.currentTarget.style.background = n.is_read ? "#fff" : "#F0F7F0"}>
 
                   {/* Icon */}
                   <div style={{
@@ -376,31 +458,36 @@ export default function CoordinatorNotifications() {
                             fontSize: "0.62rem", fontWeight: 600, padding: "2px 6px",
                             borderRadius: 8, display: "inline-flex", alignItems: "center", gap: 3
                           }}>
-                            <i className="fas fa-mobile-alt" style={{ fontSize: "0.58rem" }}></i> SMS
+                            <i className="fas fa-mobile-alt" style={{ fontSize: "0.58rem" }}></i>SMS
                           </span>
                         )}
                         <span style={{
                           background: cc.bg, color: cc.color,
-                          fontSize: "0.62rem", fontWeight: 600, padding: "2px 7px", borderRadius: 8
+                          fontSize: "0.62rem", fontWeight: 600,
+                          padding: "2px 7px", borderRadius: 8
                         }}>
-                          {n.color === "red" ? "🔴" : n.color === "yellow" ? "🟡" : n.color === "green" ? "🟢" : "🔵"}
+                          {n.color === "red" ? "🔴" : n.color === "yellow" ? "🟡" :
+                            n.color === "green" ? "🟢" : "🔵"}
                         </span>
                       </div>
                     </div>
-                    <p style={{ fontSize: "0.78rem", color: "#6B8070", lineHeight: 1.45, margin: "0 0 5px" }}>
+                    <p style={{
+                      fontSize: "0.78rem", color: "#6B8070",
+                      lineHeight: 1.45, margin: "0 0 5px"
+                    }}>
                       {n.message}
                     </p>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: "0.68rem", color: "#9E9E9E" }}>
-                          <i className="fas fa-clock" style={{ marginRight: 3 }}></i>{n.created_at}
+                          <i className="fas fa-clock" style={{ marginRight: 3 }}></i>
+                          {n.created_at?.substring(0, 16) || "—"}
                         </span>
                         <span style={{
                           background: tc.bg, color: tc.color,
-                          fontSize: "0.62rem", fontWeight: 600, padding: "1px 6px", borderRadius: 8
-                        }}>
-                          {tc.label}
-                        </span>
+                          fontSize: "0.62rem", fontWeight: 600,
+                          padding: "1px 6px", borderRadius: 8
+                        }}>{tc.label}</span>
                       </div>
                       <button onClick={e => { e.stopPropagation(); deleteNotif(n.id); }}
                         style={{
@@ -418,6 +505,7 @@ export default function CoordinatorNotifications() {
           </div>
         </div>
       </div>
+      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

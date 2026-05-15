@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class HealthProject extends Model
 {
+    use HasFactory;
+
+    protected $table = 'health_projects';
+
     protected $fillable = [
         'project_name',
         'project_type',
@@ -19,16 +24,73 @@ class HealthProject extends Model
         'progress',
         'status',
         'coordinator_id',
-        'created_by'
+        'created_by',
     ];
 
+    protected $casts = [
+        'start_date' => 'date',
+        'end_date'   => 'date',
+        'budget'     => 'decimal:2',
+        'progress'   => 'integer',
+    ];
+
+    // ── RELATIONSHIPS ──
+
+    // Project belongs to a facility
     public function facility()
     {
         return $this->belongsTo(Facility::class);
     }
 
+    // Project belongs to a coordinator
+    public function coordinator()
+    {
+        return $this->belongsTo(User::class, 'coordinator_id');
+    }
+
+    // Project created by admin
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    // Project has many progress updates
     public function updates()
     {
         return $this->hasMany(ProjectUpdate::class, 'project_id');
+    }
+
+    // Project has one budget
+    public function budget()
+    {
+        return $this->hasOne(Budget::class, 'project_id');
+    }
+
+    // Project has many feedback
+    public function feedback()
+    {
+        return $this->hasMany(Feedback::class, 'project_id');
+    }
+
+    // ── HELPERS ──
+
+    // Auto check if project is overdue
+    public function checkOverdue(): void
+    {
+        if (
+            $this->status === 'ongoing' &&
+            $this->end_date < now() &&
+            $this->progress < 100
+        ) {
+            $this->update(['status' => 'overdue']);
+        }
+    }
+
+    // Get remaining budget
+    public function getRemainingBudgetAttribute(): float
+    {
+        $budget = $this->budget;
+        if (!$budget) return 0;
+        return $budget->allocated_amount - $budget->spent_amount;
     }
 }

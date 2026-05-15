@@ -1,22 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-
-const FACILITIES = [
-  { id: 1, name: "Mount Meru Regional Hospital" },
-  { id: 2, name: "Arusha District Hospital" },
-  { id: 3, name: "Kaloleni Health Center" },
-  { id: 4, name: "Sekei Health Center" },
-  { id: 5, name: "Themi Community Clinic" },
-  { id: 6, name: "Elerai Dispensary" },
-  { id: 7, name: "Engutoto Dispensary" },
-];
-
-const COORDINATORS = [
-  { id: 1, name: "Sarah Kimaro" },
-  { id: 2, name: "John Mwangi" },
-  { id: 3, name: "Grace Lema" },
-  { id: 4, name: "Peter Tarimo" },
-];
+import api from "../../api/axios";
 
 const WARDS = [
   "Kaloleni", "Kimandolu", "Kati", "Ngarenaro", "Sekei",
@@ -33,25 +17,6 @@ const FUNDING_SOURCES = [
   "Other",
 ];
 
-// Sample existing project for EDIT mode
-const EXISTING_PROJECT = {
-  id: 1, name: "Construction of Kaloleni Dispensary",
-  type: "construction", status: "ongoing",
-  facility: "3", ward: "Kaloleni",
-  startDate: "2024-01-15", endDate: "2024-12-31",
-  budget: "120000000", fundingSource: "Government of Tanzania",
-  coordinator: "1", progress: 65,
-  description: "Construction of a new dispensary to serve over 8,000 residents in Kaloleni ward.",
-};
-
-function formatBudget(n) {
-  const val = parseFloat(n);
-  if (!val || val <= 0) return null;
-  if (val >= 1e9) return `TSh ${(val / 1e9).toFixed(2)} Billion`;
-  if (val >= 1e6) return `TSh ${(val / 1e6).toFixed(2)} Million`;
-  return `TSh ${val.toLocaleString()}`;
-}
-
 function calcDuration(start, end) {
   if (!start || !end) return "";
   const s = new Date(start), e = new Date(end);
@@ -61,18 +26,18 @@ function calcDuration(start, end) {
   return months > 0 ? `${months} month${months !== 1 ? "s" : ""} (${days} days)` : `${days} days`;
 }
 
-const inputStyle = (hasError) => ({
-  width: "100%", padding: "0.62rem 0.9rem",
-  border: hasError ? "1.5px solid #C62828" : "1.5px solid #D4DDD4",
-  borderRadius: 8, fontSize: "0.83rem",
-  fontFamily: "'DM Sans',sans-serif", outline: "none",
-  transition: "border-color 0.2s", boxSizing: "border-box",
-  color: "#0D1F0F", background: "#fff",
-});
+function formatBudget(n) {
+  const val = parseFloat(n);
+  if (!val || val <= 0) return null;
+  if (val >= 1e9) return `TSh ${(val / 1e9).toFixed(2)} Billion`;
+  if (val >= 1e6) return `TSh ${(val / 1e6).toFixed(2)} Million`;
+  return `TSh ${val.toLocaleString()}`;
+}
 
-const labelStyle = {
-  fontSize: "0.76rem", fontWeight: 600, color: "#3A4F3C",
-  marginBottom: 4, display: "block",
+const EMPTY_FORM = {
+  project_name: "", project_type: "", status: "", facility_id: "",
+  ward: "", start_date: "", end_date: "", budget: "",
+  funding_source: "", coordinator_id: "", progress: 0, description: "",
 };
 
 export default function AddEditProject() {
@@ -80,35 +45,57 @@ export default function AddEditProject() {
   const { id } = useParams();
   const isEdit = Boolean(id);
 
-  const [form, setForm] = useState({
-    name: "", type: "", status: "", facility: "", ward: "",
-    startDate: "", endDate: "", budget: "", fundingSource: "",
-    coordinator: "", progress: 0, description: "",
-  });
-
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [facilities, setFacilities] = useState([]);
+  const [coordinators, setCoordinators] = useState([]);
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [fetchLoading, setFetchLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [activeNav, setActiveNav] = useState(isEdit ? "All Projects" : "Add Project");
 
-  // Load existing data in edit mode
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+
   useEffect(() => {
-    if (isEdit) {
-      setForm({
-        name: EXISTING_PROJECT.name,
-        type: EXISTING_PROJECT.type,
-        status: EXISTING_PROJECT.status,
-        facility: EXISTING_PROJECT.facility,
-        ward: EXISTING_PROJECT.ward,
-        startDate: EXISTING_PROJECT.startDate,
-        endDate: EXISTING_PROJECT.endDate,
-        budget: EXISTING_PROJECT.budget,
-        fundingSource: EXISTING_PROJECT.fundingSource,
-        coordinator: EXISTING_PROJECT.coordinator,
-        progress: EXISTING_PROJECT.progress,
-        description: EXISTING_PROJECT.description,
-      });
+    fetchInitialData();
+  }, []);
+
+  const fetchInitialData = async () => {
+    setFetchLoading(true);
+    try {
+      // Fetch facilities and coordinators in parallel
+      const [facilitiesRes, usersRes] = await Promise.all([
+        api.get("/facilities"),
+        api.get("/users", { params: { role: "coordinator" } }),
+      ]);
+      setFacilities(facilitiesRes.data.facilities || []);
+      setCoordinators(usersRes.data.users || []);
+
+      // If edit mode, fetch project data
+      if (isEdit) {
+        const projectRes = await api.get(`/projects/${id}`);
+        const p = projectRes.data.project;
+        setForm({
+          project_name: p.project_name || "",
+          project_type: p.project_type || "",
+          status: p.status || "",
+          facility_id: p.facility_id || "",
+          ward: p.ward || "",
+          start_date: p.start_date || "",
+          end_date: p.end_date || "",
+          budget: p.budget || "",
+          funding_source: p.funding_source || "",
+          coordinator_id: p.coordinator_id || "",
+          progress: p.progress || 0,
+          description: p.description || "",
+        });
+      }
+    } catch (err) {
+      console.error("Error fetching data:", err);
+    } finally {
+      setFetchLoading(false);
     }
-  }, [isEdit]);
+  };
 
   const update = (field, value) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -117,37 +104,82 @@ export default function AddEditProject() {
 
   const validate = () => {
     const newErrors = {};
-    if (!form.name.trim()) newErrors.name = "Project name is required.";
-    if (!form.type) newErrors.type = "Please select a project type.";
+    if (!form.project_name.trim()) newErrors.project_name = "Project name is required.";
+    if (!form.project_type) newErrors.project_type = "Please select a project type.";
     if (!form.status) newErrors.status = "Please select a status.";
-    if (!form.facility) newErrors.facility = "Please select a health facility.";
+    if (!form.facility_id) newErrors.facility_id = "Please select a health facility.";
     if (!form.ward) newErrors.ward = "Please select a ward.";
-    if (!form.startDate) newErrors.startDate = "Start date is required.";
-    if (!form.endDate) newErrors.endDate = "End date is required.";
+    if (!form.start_date) newErrors.start_date = "Start date is required.";
+    if (!form.end_date) newErrors.end_date = "End date is required.";
     if (!form.budget) newErrors.budget = "Budget amount is required.";
-    if (form.startDate && form.endDate && new Date(form.endDate) <= new Date(form.startDate))
-      newErrors.endDate = "End date must be after start date.";
-    if (form.budget && parseFloat(form.budget) <= 0)
-      newErrors.budget = "Budget must be greater than zero.";
+    if (form.budget && parseFloat(form.budget) <= 0) newErrors.budget = "Budget must be greater than zero.";
+    if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date))
+      newErrors.end_date = "End date must be after start date.";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!validate()) return;
-    setSubmitted(true);
+    setLoading(true);
+    try {
+      if (isEdit) {
+        await api.put(`/projects/${id}`, form);
+      } else {
+        await api.post("/projects", form);
+      }
+      setSubmitted(true);
+    } catch (err) {
+      if (err.response?.data?.errors) {
+        setErrors(err.response.data.errors);
+      } else {
+        alert("Something went wrong. Please try again.");
+      }
+      console.error("Error saving project:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleReset = () => {
-    if (!isEdit) {
-      setForm({
-        name: "", type: "", status: "", facility: "", ward: "",
-        startDate: "", endDate: "", budget: "", fundingSource: "",
-        coordinator: "", progress: 0, description: ""
-      });
-    }
-    setErrors({});
+  const handleLogout = async () => {
+    try { await api.post("/auth/logout"); } catch (e) { }
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/login");
   };
+
+  const inputStyle = (hasError) => ({
+    width: "100%", padding: "0.62rem 0.9rem",
+    border: hasError ? "1.5px solid #C62828" : "1.5px solid #D4DDD4",
+    borderRadius: 8, fontSize: "0.83rem",
+    fontFamily: "'DM Sans',sans-serif", outline: "none",
+    transition: "border-color 0.2s", boxSizing: "border-box", color: "#0D1F0F",
+  });
+
+  const SectionDivider = ({ icon, label }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "1.5rem 0 1rem" }}>
+      <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
+      <div style={{
+        fontSize: "0.72rem", fontWeight: 600, color: "#6B8070",
+        whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: "0.05em"
+      }}>
+        <i className={`fas ${icon}`} style={{ marginRight: 4 }}></i>{label}
+      </div>
+      <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
+    </div>
+  );
+
+  const FormGroup = ({ label, required, optional, error, children }) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "#3A4F3C", display: "block" }}>
+        {label}
+        {required && <span style={{ color: "#C62828" }}> *</span>}
+        {optional && <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>}
+      </label>
+      {children}
+      {error && <span style={{ fontSize: "0.7rem", color: "#C62828" }}>{error}</span>}
+    </div>
+  );
 
   const NAVITEMS = [
     { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", path: "/admin/dashboard" }] },
@@ -168,40 +200,33 @@ export default function AddEditProject() {
       section: "Reports", items: [
         { icon: "fa-chart-bar", label: "Reports", path: "/admin/reports" },
         { icon: "fa-bell", label: "Notifications", path: "/admin/notifications", badge: 5 },
-
       ]
     },
   ];
 
-  const SectionDivider = ({ icon, label }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "1.5rem 0 1rem" }}>
-      <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
+  if (fetchLoading) {
+    return (
       <div style={{
-        fontSize: "0.72rem", fontWeight: 600, color: "#6B8070",
-        whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: "0.05em"
+        display: "flex", alignItems: "center", justifyContent: "center",
+        minHeight: "100vh", background: "#F3F6F3"
       }}>
-        <i className={`fas ${icon}`} style={{ marginRight: 4 }}></i>{label}
+        <div style={{ textAlign: "center" }}>
+          <div style={{
+            width: 40, height: 40, border: "4px solid #E8EDE8",
+            borderTop: "4px solid #1B5E20", borderRadius: "50%",
+            animation: "spin 0.8s linear infinite", margin: "0 auto 1rem"
+          }}></div>
+          <div style={{ color: "#6B8070", fontSize: "0.85rem" }}>Loading...</div>
+        </div>
+        <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
       </div>
-      <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
-    </div>
-  );
-
-  const FormGroup = ({ label, required, optional, error, children }) => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <label style={labelStyle}>
-        {label}
-        {required && <span style={{ color: "#C62828" }}> *</span>}
-        {optional && <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>}
-      </label>
-      {children}
-      {error && <span style={{ fontSize: "0.7rem", color: "#C62828" }}>{error}</span>}
-    </div>
-  );
+    );
+  }
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", fontFamily: "'DM Sans',sans-serif", background: "#F3F6F3" }}>
 
-      {/* ── SIDEBAR ── */}
+      {/* SIDEBAR */}
       <div style={{
         width: 240, background: "#0D3B1F", display: "flex", flexDirection: "column",
         position: "fixed", top: 0, left: 0, height: "100vh", zIndex: 100, overflowY: "auto"
@@ -238,8 +263,7 @@ export default function AddEditProject() {
               {section.section}
             </div>
             {section.items.map(item => (
-              <div key={item.label}
-                onClick={() => { setActiveNav(item.label); navigate(item.path); }}
+              <div key={item.label} onClick={() => { setActiveNav(item.label); navigate(item.path); }}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.6rem 1.2rem",
                   color: activeNav === item.label ? "#F9A825" : "rgba(255,255,255,0.6)",
@@ -249,7 +273,7 @@ export default function AddEditProject() {
                 }}>
                 <i className={`fas ${item.icon}`} style={{ width: 15 }}></i>
                 <span style={{ flex: 1 }}>{item.label}</span>
-                {item.badge && (
+                {item.badge > 0 && (
                   <span style={{
                     background: "#C62828", color: "#fff", fontSize: "0.58rem",
                     fontWeight: 700, padding: "1px 6px", borderRadius: 10
@@ -263,26 +287,29 @@ export default function AddEditProject() {
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "0.7rem" }}>
             <div style={{
               width: 34, height: 34, borderRadius: "50%", background: "#1B5E20",
-              display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: "0.8rem"
-            }}>SA</div>
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "#fff", fontWeight: 700, fontSize: "0.8rem"
+            }}>
+              {user.name?.charAt(0) || "A"}
+            </div>
             <div>
-              <div style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 600 }}>System Admin</div>
-              <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.62rem" }}>admin@arusha.go.tz</div>
+              <div style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 600 }}>{user.name}</div>
+              <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.62rem" }}>{user.email}</div>
             </div>
           </div>
-          <button onClick={() => navigate("/login")}
+          <button onClick={handleLogout}
             style={{
-              display: "flex", alignItems: "center", gap: 6, width: "100%", padding: "0.45rem 0.75rem",
-              background: "rgba(198,40,40,0.12)", border: "1px solid rgba(198,40,40,0.22)",
-              borderRadius: 7, color: "#EF9A9A", fontFamily: "'DM Sans',sans-serif",
-              fontSize: "0.75rem", fontWeight: 600, cursor: "pointer"
+              display: "flex", alignItems: "center", gap: 6, width: "100%",
+              padding: "0.45rem 0.75rem", background: "rgba(198,40,40,0.12)",
+              border: "1px solid rgba(198,40,40,0.22)", borderRadius: 7, color: "#EF9A9A",
+              fontFamily: "'DM Sans',sans-serif", fontSize: "0.75rem", fontWeight: 600, cursor: "pointer"
             }}>
             <i className="fas fa-sign-out-alt"></i> Logout
           </button>
         </div>
       </div>
 
-      {/* ── MAIN ── */}
+      {/* MAIN */}
       <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
 
         {/* Topnav */}
@@ -294,35 +321,21 @@ export default function AddEditProject() {
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
             {isEdit ? "Edit Project" : "Add New Project"}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}>
-            <button style={{
-              background: "#F3F6F3", border: "none", width: 36, height: 36, borderRadius: 9,
-              cursor: "pointer", color: "#3A4F3C", fontSize: "0.9rem", display: "flex",
-              alignItems: "center", justifyContent: "center", position: "relative"
-            }}>
-              <i className="fas fa-bell"></i>
-              <span style={{
-                position: "absolute", top: -3, right: -3, background: "#C62828",
-                color: "#fff", fontSize: "0.55rem", fontWeight: 700, width: 15, height: 15,
-                borderRadius: "50%", display: "flex", alignItems: "center",
-                justifyContent: "center", border: "2px solid #fff"
-              }}>5</span>
-            </button>
+          <div style={{
+            display: "flex", alignItems: "center", gap: 7, background: "#F3F6F3",
+            borderRadius: 20, padding: "0.3rem 0.9rem 0.3rem 0.4rem"
+          }}>
             <div style={{
-              display: "flex", alignItems: "center", gap: 7, background: "#F3F6F3",
-              borderRadius: 20, padding: "0.3rem 0.9rem 0.3rem 0.4rem"
+              width: 28, height: 28, borderRadius: "50%", background: "#1B5E20",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "#fff", fontSize: "0.7rem", fontWeight: 700
             }}>
-              <div style={{
-                width: 28, height: 28, borderRadius: "50%", background: "#1B5E20",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                color: "#fff", fontSize: "0.7rem", fontWeight: 700
-              }}>SA</div>
-              <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>System Admin</span>
+              {user.name?.charAt(0) || "A"}
             </div>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>{user.name}</span>
           </div>
         </div>
 
-        {/* Content */}
         <div style={{ padding: "1.5rem" }}>
 
           {/* Breadcrumb */}
@@ -363,7 +376,7 @@ export default function AddEditProject() {
             </button>
           </div>
 
-          {/* SUCCESS MESSAGE */}
+          {/* SUCCESS */}
           {submitted && (
             <div style={{
               background: "linear-gradient(135deg,#0D3B1F,#1B5E20)", borderRadius: 14,
@@ -387,7 +400,7 @@ export default function AddEditProject() {
               </p>
               <div style={{ display: "flex", gap: "0.8rem", justifyContent: "center" }}>
                 {!isEdit && (
-                  <button onClick={() => { setSubmitted(false); handleReset(); }}
+                  <button onClick={() => { setSubmitted(false); setForm(EMPTY_FORM); }}
                     style={{
                       padding: "0.55rem 1.2rem", borderRadius: 8,
                       background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)",
@@ -412,8 +425,6 @@ export default function AddEditProject() {
           {/* FORM */}
           {!submitted && (
             <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E0E8E0", overflow: "hidden" }}>
-
-              {/* Form Header */}
               <div style={{
                 padding: "1.2rem 1.5rem", borderBottom: "1px solid #F0F4F0",
                 display: "flex", alignItems: "center", gap: 10
@@ -437,21 +448,21 @@ export default function AddEditProject() {
 
               <div style={{ padding: "1.5rem" }}>
 
-                {/* ── BASIC INFO ── */}
+                {/* BASIC INFO */}
                 <SectionDivider icon="fa-info-circle" label="Basic Information" />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
                   <div style={{ gridColumn: "1/-1" }}>
-                    <FormGroup label="Project Name" required error={errors.name}>
-                      <input value={form.name} onChange={e => update("name", e.target.value)}
+                    <FormGroup label="Project Name" required error={errors.project_name}>
+                      <input value={form.project_name}
+                        onChange={e => update("project_name", e.target.value)}
                         placeholder="e.g. Construction of Kaloleni Dispensary"
-                        style={inputStyle(errors.name)}
-                        onFocus={e => e.target.style.borderColor = "#1B5E20"}
-                        onBlur={e => e.target.style.borderColor = errors.name ? "#C62828" : "#D4DDD4"} />
+                        style={inputStyle(errors.project_name)} />
                     </FormGroup>
                   </div>
-                  <FormGroup label="Project Type" required error={errors.type}>
-                    <select value={form.type} onChange={e => update("type", e.target.value)}
-                      style={inputStyle(errors.type)}>
+                  <FormGroup label="Project Type" required error={errors.project_type}>
+                    <select value={form.project_type}
+                      onChange={e => update("project_type", e.target.value)}
+                      style={inputStyle(errors.project_type)}>
                       <option value="">-- Select Project Type --</option>
                       <option value="construction">Construction</option>
                       <option value="equipment">Equipment Procurement</option>
@@ -461,7 +472,8 @@ export default function AddEditProject() {
                     </select>
                   </FormGroup>
                   <FormGroup label="Initial Status" required error={errors.status}>
-                    <select value={form.status} onChange={e => update("status", e.target.value)}
+                    <select value={form.status}
+                      onChange={e => update("status", e.target.value)}
                       style={inputStyle(errors.status)}>
                       <option value="">-- Select Status --</option>
                       <option value="planned">Planned</option>
@@ -470,18 +482,22 @@ export default function AddEditProject() {
                   </FormGroup>
                 </div>
 
-                {/* ── LOCATION ── */}
+                {/* LOCATION */}
                 <SectionDivider icon="fa-map-marker-alt" label="Location & Facility" />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
-                  <FormGroup label="Health Facility" required error={errors.facility}>
-                    <select value={form.facility} onChange={e => update("facility", e.target.value)}
-                      style={inputStyle(errors.facility)}>
+                  <FormGroup label="Health Facility" required error={errors.facility_id}>
+                    <select value={form.facility_id}
+                      onChange={e => update("facility_id", e.target.value)}
+                      style={inputStyle(errors.facility_id)}>
                       <option value="">-- Select Facility --</option>
-                      {FACILITIES.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                      {facilities.map(f => (
+                        <option key={f.id} value={f.id}>{f.facility_name}</option>
+                      ))}
                     </select>
                   </FormGroup>
                   <FormGroup label="Ward / Location" required error={errors.ward}>
-                    <select value={form.ward} onChange={e => update("ward", e.target.value)}
+                    <select value={form.ward}
+                      onChange={e => update("ward", e.target.value)}
                       style={inputStyle(errors.ward)}>
                       <option value="">-- Select Ward --</option>
                       {WARDS.map(w => <option key={w} value={w}>{w}</option>)}
@@ -489,27 +505,27 @@ export default function AddEditProject() {
                   </FormGroup>
                 </div>
 
-                {/* ── TIMELINE ── */}
+                {/* TIMELINE */}
                 <SectionDivider icon="fa-calendar-alt" label="Project Timeline" />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
-                  <FormGroup label="Start Date" required error={errors.startDate}>
-                    <input type="date" value={form.startDate}
-                      onChange={e => update("startDate", e.target.value)}
-                      style={inputStyle(errors.startDate)} />
+                  <FormGroup label="Start Date" required error={errors.start_date}>
+                    <input type="date" value={form.start_date}
+                      onChange={e => update("start_date", e.target.value)}
+                      style={inputStyle(errors.start_date)} />
                   </FormGroup>
-                  <FormGroup label="End Date" required error={errors.endDate}>
-                    <input type="date" value={form.endDate}
-                      onChange={e => update("endDate", e.target.value)}
-                      style={inputStyle(errors.endDate)} />
+                  <FormGroup label="End Date" required error={errors.end_date}>
+                    <input type="date" value={form.end_date}
+                      onChange={e => update("end_date", e.target.value)}
+                      style={inputStyle(errors.end_date)} />
                   </FormGroup>
                   <FormGroup label="Duration (auto-calculated)">
-                    <input type="text" value={calcDuration(form.startDate, form.endDate)}
+                    <input type="text" value={calcDuration(form.start_date, form.end_date)}
                       readOnly placeholder="Select dates above"
                       style={{ ...inputStyle(false), background: "#F3F6F3", color: "#6B8070" }} />
                   </FormGroup>
                 </div>
 
-                {/* ── BUDGET ── */}
+                {/* BUDGET */}
                 <SectionDivider icon="fa-money-bill-wave" label="Budget & Funding" />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
                   <div>
@@ -523,8 +539,7 @@ export default function AddEditProject() {
                       <div style={{
                         background: "#E8F5E9", border: "1px solid #A5D6A7",
                         borderRadius: 8, padding: "0.6rem 0.9rem", fontSize: "0.78rem",
-                        color: "#1B5E20", display: "flex", alignItems: "center",
-                        gap: 6, marginTop: 6
+                        color: "#1B5E20", display: "flex", alignItems: "center", gap: 6, marginTop: 6
                       }}>
                         <i className="fas fa-check-circle"></i>
                         {formatBudget(form.budget)}
@@ -532,8 +547,8 @@ export default function AddEditProject() {
                     )}
                   </div>
                   <FormGroup label="Funding Source" optional>
-                    <select value={form.fundingSource}
-                      onChange={e => update("fundingSource", e.target.value)}
+                    <select value={form.funding_source}
+                      onChange={e => update("funding_source", e.target.value)}
                       style={inputStyle(false)}>
                       <option value="">-- Select Funding Source --</option>
                       {FUNDING_SOURCES.map(f => <option key={f} value={f}>{f}</option>)}
@@ -541,19 +556,21 @@ export default function AddEditProject() {
                   </FormGroup>
                 </div>
 
-                {/* ── ASSIGNMENT ── */}
+                {/* ASSIGNMENT */}
                 <SectionDivider icon="fa-user-tie" label="Project Assignment" />
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.2rem" }}>
                   <FormGroup label="Assign Coordinator" optional>
-                    <select value={form.coordinator}
-                      onChange={e => update("coordinator", e.target.value)}
+                    <select value={form.coordinator_id}
+                      onChange={e => update("coordinator_id", e.target.value)}
                       style={inputStyle(false)}>
                       <option value="">-- Select Coordinator --</option>
-                      {COORDINATORS.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      {coordinators.map(c => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
                     </select>
                   </FormGroup>
                   <div>
-                    <label style={labelStyle}>
+                    <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "#3A4F3C", display: "block", marginBottom: 4 }}>
                       Initial Progress
                       <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>
                     </label>
@@ -578,7 +595,7 @@ export default function AddEditProject() {
                   </div>
                 </div>
 
-                {/* ── DESCRIPTION ── */}
+                {/* DESCRIPTION */}
                 <SectionDivider icon="fa-align-left" label="Description" />
                 <FormGroup label="Project Description" optional>
                   <textarea value={form.description}
@@ -589,7 +606,6 @@ export default function AddEditProject() {
                     {form.description.length} / 500 characters
                   </div>
                 </FormGroup>
-
               </div>
 
               {/* Form Footer */}
@@ -598,14 +614,14 @@ export default function AddEditProject() {
                 display: "flex", justifyContent: "space-between", alignItems: "center",
                 flexWrap: "wrap", gap: "0.8rem"
               }}>
-                <button onClick={handleReset}
+                <button onClick={() => setForm(isEdit ? form : EMPTY_FORM)}
                   style={{
                     background: "#fff", border: "1.5px solid #D4DDD4", color: "#6B8070",
                     padding: "0.55rem 1.2rem", borderRadius: 8, fontSize: "0.83rem", fontWeight: 600,
                     cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
                     fontFamily: "'DM Sans',sans-serif"
                   }}>
-                  <i className="fas fa-redo"></i> Reset Form
+                  <i className="fas fa-redo"></i> Reset
                 </button>
                 <div style={{ display: "flex", gap: "0.7rem" }}>
                   <button onClick={() => navigate("/admin/projects")}
@@ -617,15 +633,24 @@ export default function AddEditProject() {
                     }}>
                     <i className="fas fa-times"></i> Cancel
                   </button>
-                  <button onClick={handleSubmit}
+                  <button onClick={handleSubmit} disabled={loading}
                     style={{
-                      background: "#1B5E20", color: "#fff", border: "none",
+                      background: loading ? "#A5D6A7" : "#1B5E20", color: "#fff", border: "none",
                       padding: "0.55rem 1.4rem", borderRadius: 8, fontSize: "0.83rem", fontWeight: 600,
-                      cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
+                      cursor: loading ? "not-allowed" : "pointer",
+                      display: "flex", alignItems: "center", gap: 6,
                       fontFamily: "'DM Sans',sans-serif"
                     }}>
-                    <i className={`fas ${isEdit ? "fa-save" : "fa-plus-circle"}`}></i>
-                    {isEdit ? "Update Project" : "Save Project"}
+                    {loading ? (
+                      <><div style={{
+                        width: 14, height: 14, border: "2px solid rgba(255,255,255,0.4)",
+                        borderTop: "2px solid #fff", borderRadius: "50%",
+                        animation: "spin 0.8s linear infinite"
+                      }}></div>Saving...</>
+                    ) : (
+                      <><i className={`fas ${isEdit ? "fa-save" : "fa-plus-circle"}`}></i>
+                        {isEdit ? "Update Project" : "Save Project"}</>
+                    )}
                   </button>
                 </div>
               </div>
@@ -633,6 +658,8 @@ export default function AddEditProject() {
           )}
         </div>
       </div>
+      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }
+

@@ -1,58 +1,116 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import HomePage from './pages/public/HomePage'
-import LoginPage from './pages/auth/LoginPage'
-import AdminDashboard from './pages/admin/AdminDashboard'
-import CoordinatorDashboard from './pages/coordinator/CoordinatorDashboard'
-import MedicalDashboard from './pages/medical/MedicalDashboard'
-import AdminProjects from './pages/admin/AdminProjects'
-import AddEditProject from './pages/admin/AddEditProject'
-import ProjectDetail from './pages/admin/ProjectDetail'
-import UserManagement from './pages/admin/UserManagement'
-import CitizenFeedback from './pages/admin/CitizenFeedback'
-import Notifications from './pages/admin/Notifications'
-import FacilityNeeds from './pages/admin/FacilityNeeds'
-import Reports from './pages/admin/Reports'
-import UpdateProgress from './pages/coordinator/UpdateProgress'
-import MyProjects from './pages/coordinator/MyProjects'
-import CoordinatorNotifications from './pages/coordinator/CoordinatorNotifications'
-import ProgressHistory from './pages/coordinator/ProgressHistory'
-import MyFacilityProjects from './pages/medical/FacilityProjects'
-import SubmitNeed from './pages/medical/SubmitFacilityNeeds'
-import MySubmittedNeeds from './pages/medical/SubmittedNeeds'
-import MedicalNotifications from './pages/medical/MedicalNotifications'
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+// ── PUBLIC ──────────────────────────────────────────────────
+import HomePage from "./pages/public/HomePage";
+import LoginPage from "./pages/auth/LoginPage_Real";
+
+// ── ADMIN ───────────────────────────────────────────────────
+import AdminDashboard from "./pages/admin/AdminDashboard_Real";
+import AdminProjects from "./pages/admin/AdminProjects_Real";
+import AddEditProject from "./pages/admin/AddEditProject_Real";
+import ProjectDetail from "./pages/admin/ProjectDetail_Real";
+import UserManagement from "./pages/admin/UserManagement_Real";
+import CitizenFeedback from "./pages/admin/CitizenFeedback_Real";
+import Notifications from "./pages/admin/Notifications_Real";
+import FacilityNeeds from "./pages/admin/FacilityNeeds_Real";
+import Reports from "./pages/admin/Reports_Real";
+
+// ── COORDINATOR ─────────────────────────────────────────────
+import CoordinatorDashboard from "./pages/coordinator/CoordinatorDashboard_Real";
+import CoordinatorProjects from "./pages/coordinator/CoordinatorProjects";
+import UpdateProgress from "./pages/coordinator/UpdateProgress_Real";
+import ProgressHistory from "./pages/coordinator/ProgressHistory_Real";
+import CoordinatorNotifications from "./pages/coordinator/CoordinatorNotifications_Real";
+
+// ── MEDICAL OFFICER ─────────────────────────────────────────
+import MedicalDashboard from "./pages/medical/MedicalDashboard_Real";
+import FacilityProjects from "./pages/medical/FacilityProjects_Real";
+import SubmitFacilityNeed from "./pages/medical/SubmitFacilityNeed";
+import MySubmittedNeeds from "./pages/medical/MySubmittedNeeds";
+import MedicalNotifications from "./pages/medical/MedicalNotifications_Real";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+
+        {/* ── PUBLIC ── */}
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/coordinator/dashboard" element={<CoordinatorDashboard />} />
-        <Route path="/medical/dashboard" element={<MedicalDashboard />} />
-        <Route path="/admin/projects" element={<AdminProjects />} />
-        <Route path="/admin/projects/add" element={<AddEditProject />} />
-        <Route path="/admin/projects/:id/edit" element={<AddEditProject />} />
-        <Route path="/admin/projects/:id" element={<ProjectDetail />} />
-        <Route path="/admin/users" element={<UserManagement />} />
-        <Route path="/admin/feedback" element={<CitizenFeedback />} />
-        <Route path="/admin/notifications" element={<Notifications />} />
-        <Route path="/admin/facility-needs" element={<FacilityNeeds />} />
-        <Route path="/admin/reports" element={<Reports />} />
-        <Route path="/coordinator/projects" element={<MyProjects />} />
-        <Route path="/coordinator/update-progress" element={<UpdateProgress />} />
-        <Route path="/coordinator/progress-history" element={<ProgressHistory />} />
-        <Route path="/coordinator/notifications" element={<CoordinatorNotifications />} />
-        <Route path="/medical/projects" element={<MyFacilityProjects />} />
-        <Route path="/medical/submit-need" element={<SubmitNeed />} />
-        <Route path="/medical/needs-status" element={<MySubmittedNeeds />} />
-        <Route path="/medical/notifications" element={<MedicalNotifications />} />
 
+        {/* ── ADMIN ── */}
+        <Route path="/admin/dashboard" element={
+          <ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>
+        } />
+        <Route path="/admin/projects" element={
+          <ProtectedRoute role="admin"><AdminProjects /></ProtectedRoute>
+        } />
+        <Route path="/admin/projects/add" element={
+          <ProtectedRoute role="admin"><AddEditProject /></ProtectedRoute>
+        } />
+        <Route path="/admin/projects/:id" element={
+          <ProtectedRoute role="admin"><ProjectDetail /></ProtectedRoute>
+        } />
+        <Route path="/admin/projects/:id/edit" element={
+          <ProtectedRoute role="admin"><AddEditProject /></ProtectedRoute>
+        } />
+        <Route path="/admin/users" element={
+          <ProtectedRoute role="admin"><UserManagement /></ProtectedRoute>
+        } />
+        <Route path="/admin/feedback" element={
+          <ProtectedRoute role="admin"><CitizenFeedback /></ProtectedRoute>
+        } />
+        <Route path="/admin/notifications" element={
+          <ProtectedRoute role="admin"><Notifications /></ProtectedRoute>
+        } />
+        <Route path="/admin/facility-needs" element={
+          <ProtectedRoute role="admin"><FacilityNeeds /></ProtectedRoute>
+        } />
+        <Route path="/admin/reports" element={
+          <ProtectedRoute role="admin"><Reports /></ProtectedRoute>
+        } />
+
+        {/* ── COORDINATOR ── */}
+        <Route path="/coordinator/dashboard" element={
+          <ProtectedRoute role="coordinator"><CoordinatorDashboard /></ProtectedRoute>
+        } />
+        <Route path="/coordinator/projects" element={
+          <ProtectedRoute role="coordinator"><CoordinatorProjects /></ProtectedRoute>
+        } />
+        <Route path="/coordinator/update-progress" element={
+          <ProtectedRoute role="coordinator"><UpdateProgress /></ProtectedRoute>
+        } />
+        <Route path="/coordinator/progress-history" element={
+          <ProtectedRoute role="coordinator"><ProgressHistory /></ProtectedRoute>
+        } />
+        <Route path="/coordinator/notifications" element={
+          <ProtectedRoute role="coordinator"><CoordinatorNotifications /></ProtectedRoute>
+        } />
+
+        {/* ── MEDICAL OFFICER ── */}
+        <Route path="/medical/dashboard" element={
+          <ProtectedRoute role="medical_officer"><MedicalDashboard /></ProtectedRoute>
+        } />
+        <Route path="/medical/projects" element={
+          <ProtectedRoute role="medical_officer"><FacilityProjects /></ProtectedRoute>
+        } />
+        <Route path="/medical/needs/submit" element={
+          <ProtectedRoute role="medical_officer"><SubmitFacilityNeed /></ProtectedRoute>
+        } />
+        <Route path="/medical/needs" element={
+          <ProtectedRoute role="medical_officer"><MySubmittedNeeds /></ProtectedRoute>
+        } />
+        <Route path="/medical/notifications" element={
+          <ProtectedRoute role="medical_officer"><MedicalNotifications /></ProtectedRoute>
+        } />
+
+        {/* ── CATCH ALL ── */}
+        <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
-
-
     </BrowserRouter>
   );
 }
+
 export default App;
