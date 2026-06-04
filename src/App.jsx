@@ -18,7 +18,7 @@ import Reports from "./pages/admin/Reports_Real";
 
 // ── COORDINATOR ─────────────────────────────────────────────
 import CoordinatorDashboard from "./pages/coordinator/CoordinatorDashboard_Real";
-import CoordinatorProjects from "./pages/coordinator/CoordinatorProjects";
+import CoordinatorProjects from "./pages/coordinator/CoordinatorProjects_Real";
 import UpdateProgress from "./pages/coordinator/UpdateProgress_Real";
 import ProgressHistory from "./pages/coordinator/ProgressHistory_Real";
 import CoordinatorNotifications from "./pages/coordinator/CoordinatorNotifications_Real";
@@ -26,8 +26,8 @@ import CoordinatorNotifications from "./pages/coordinator/CoordinatorNotificatio
 // ── MEDICAL OFFICER ─────────────────────────────────────────
 import MedicalDashboard from "./pages/medical/MedicalDashboard_Real";
 import FacilityProjects from "./pages/medical/FacilityProjects_Real";
-import SubmitFacilityNeed from "./pages/medical/SubmitFacilityNeed";
-import MySubmittedNeeds from "./pages/medical/MySubmittedNeeds";
+import SubmitFacilityNeed from "./pages/medical/SubmitFacilityNeed_Real";
+import MySubmittedNeeds from "./pages/medical/MySubmittedNeeds_Real";
 import MedicalNotifications from "./pages/medical/MedicalNotifications_Real";
 
 function App() {

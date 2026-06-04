@@ -66,10 +66,13 @@ export default function AddEditProject() {
       // Fetch facilities and coordinators in parallel
       const [facilitiesRes, usersRes] = await Promise.all([
         api.get("/facilities"),
-        api.get("/users", { params: { role: "coordinator" } }),
+        api.get("/users"),
       ]);
+      console.log("Facilities Data:", facilitiesRes.data);
+      console.log("Users Data (Raw):", usersRes.data);
+
       setFacilities(facilitiesRes.data.facilities || []);
-      setCoordinators(usersRes.data.users || []);
+      setCoordinators(Array.isArray(usersRes.data) ? usersRes.data : []);
 
       // If edit mode, fetch project data
       if (isEdit) {
@@ -147,39 +150,6 @@ export default function AddEditProject() {
     localStorage.removeItem("user");
     navigate("/login");
   };
-
-  const inputStyle = (hasError) => ({
-    width: "100%", padding: "0.62rem 0.9rem",
-    border: hasError ? "1.5px solid #C62828" : "1.5px solid #D4DDD4",
-    borderRadius: 8, fontSize: "0.83rem",
-    fontFamily: "'DM Sans',sans-serif", outline: "none",
-    transition: "border-color 0.2s", boxSizing: "border-box", color: "#0D1F0F",
-  });
-
-  const SectionDivider = ({ icon, label }) => (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "1.5rem 0 1rem" }}>
-      <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
-      <div style={{
-        fontSize: "0.72rem", fontWeight: 600, color: "#6B8070",
-        whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: "0.05em"
-      }}>
-        <i className={`fas ${icon}`} style={{ marginRight: 4 }}></i>{label}
-      </div>
-      <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
-    </div>
-  );
-
-  const FormGroup = ({ label, required, optional, error, children }) => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <label style={{ fontSize: "0.76rem", fontWeight: 600, color: "#3A4F3C", display: "block" }}>
-        {label}
-        {required && <span style={{ color: "#C62828" }}> *</span>}
-        {optional && <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>}
-      </label>
-      {children}
-      {error && <span style={{ fontSize: "0.7rem", color: "#C62828" }}>{error}</span>}
-    </div>
-  );
 
   const NAVITEMS = [
     { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", path: "/admin/dashboard" }] },
@@ -662,4 +632,47 @@ export default function AddEditProject() {
     </div>
   );
 }
+
+const inputStyle = (hasError) => ({
+  width: "100%",
+  padding: "0.62rem 0.9rem",
+  border: hasError ? "1.5px solid #C62828" : "1.5px solid #388E3C",
+  borderRadius: 8,
+  fontSize: "0.83rem",
+  fontFamily: "'DM Sans',sans-serif",
+  outline: "none",
+  transition: "border-color 0.2s",
+  boxSizing: "border-box",
+  color: "#ffffff",         // Rangi ya herufi ndani ya input iwe nyeupe
+  background: "#0D3B1F"     // Background ya input iwe kijani giza ili maandishi yaoneke
+});
+const SectionDivider = ({ icon, label }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "1.5rem 0 1rem" }}>
+    <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
+    <div style={{
+      fontSize: "0.72rem", fontWeight: 600, color: "#6B8070",
+      whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: "0.05em"
+    }}>
+      <i className={`fas ${icon}`} style={{ marginRight: 4 }}></i>{label}
+    </div>
+    <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
+  </div>
+);
+
+const FormGroup = ({ label, required, optional, error, children }) => (
+  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+    <label style={{
+      fontSize: "0.76rem",
+      fontWeight: 600,
+      color: "#ffffff", // Rangi imebadilishwa kuwa nyeupe
+      display: "block"
+    }}>
+      {label}
+      {required && <span style={{ color: "#FF8A80" }}> *</span>}
+      {optional && <span style={{ color: "#BDBDBD", fontWeight: 400 }}> (Optional)</span>}
+    </label>
+    {children}
+    {error && <span style={{ fontSize: "0.7rem", color: "#FF8A80" }}>{error}</span>}
+  </div>
+);
 

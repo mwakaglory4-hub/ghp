@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('password');
 
             // Hizi ndizo columns muhimu kwa mradi wako
-            $table->enum('role', ['admin', 'healthcoordinator', 'medical_officer']);
+            $table->enum('role', ['admin', 'coordinator', 'medical_officer']);
             $table->integer('facility_id')->unsigned()->nullable();
             $table->string('phone', 20)->nullable();
             $table->boolean('is_admin')->default(0);

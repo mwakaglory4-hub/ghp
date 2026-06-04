@@ -29,7 +29,7 @@ return new class extends Migration
             $table->decimal('budget', 15, 2);
             $table->integer('progress')->default(0); // Progress percentage (0-100)
 
-            $table->enum('status', ['pending', 'ongoing', 'completed', 'overdue'])->default('pending');
+            $table->enum('status', ['pending', 'ongoing', 'completed', 'overdue', 'planned'])->default('pending');
 
             // Wahusika (Users)
             $table->foreignId('coordinator_id')->nullable()->constrained('users')->onDelete('set null');

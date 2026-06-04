@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+
 import api from "../../api/axios";
+
 
 const ROLE_CONFIG = {
   admin: { label: "Admin", bg: "#E8F5E9", color: "#1B5E20", icon: "fa-user-shield" },
@@ -9,14 +11,14 @@ const ROLE_CONFIG = {
 };
 
 const AVATAR_COLORS = ["#1B5E20", "#1565C0", "#E65100", "#6A1B9A", "#C62828", "#0D3B1F"];
-const FACILITIES = ["Mount Meru Regional Hospital", "Arusha District Hospital",
-  "Kaloleni Health Center", "Sekei Health Center", "Themi Community Clinic", "Elerai Dispensary"];
 
 function getInitials(name) {
   return name?.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase() || "??";
 }
 
-const EMPTY_FORM = { name: "", email: "", phone: "", role: "", facility_id: "", password: "", status: "active" };
+const EMPTY_FORM = {
+  name: "", email: "", phone: "", role: "", facility_id: "", password: "", status: "active"
+};
 
 export default function UserManagement() {
   const navigate = useNavigate();
@@ -34,11 +36,12 @@ export default function UserManagement() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [activeNav, setActiveNav] = useState("User Management");
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
+  const [successMsg, setSuccessMsg] = useState("");
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(); }, [location]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -47,35 +50,22 @@ export default function UserManagement() {
         api.get("/users"),
         api.get("/facilities"),
       ]);
-      setUsers(usersRes.data.users || []);
-      setFacilities(facilitiesRes.data.facilities || []);
+      setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
+      setFacilities(Array.isArray(facilitiesRes.data) ? facilitiesRes.data : []);
     } catch (err) {
-      console.error("Error fetching users:", err);
+      console.error("Error fetching data:", err);
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchUsers = async () => {
-    try {
-      const params = {};
-      if (roleF) params.role = roleF;
-      if (statusF) params.status = statusF;
-      if (search) params.search = search;
-      const res = await api.get("/users", { params });
-      setUsers(res.data.users || []);
-    } catch (err) {
-      console.error("Error fetching users:", err);
-    }
-  };
-
-  useEffect(() => { fetchUsers(); }, [roleF, statusF]);
-
-  const filtered = users.filter(u =>
-    !search ||
-    u.name?.toLowerCase().includes(search.toLowerCase()) ||
-    u.email?.toLowerCase().includes(search.toLowerCase())
-  );
+  // Filter users locally
+  const filtered = users.filter(u => {
+    const matchSearch = !search || u.name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase());
+    const matchRole = !roleF || u.role === roleF;
+    const matchStatus = !statusF || u.status === statusF;
+    return matchSearch && matchRole && matchStatus;
+  });
 
   const stats = {
     total: users.length,
@@ -85,52 +75,115 @@ export default function UserManagement() {
     medical: users.filter(u => u.role === "medical_officer").length,
   };
 
+  // ── OPEN ADD MODAL ──
   const openAdd = () => {
     setEditUser(null);
     setForm(EMPTY_FORM);
-    setError("");
+    setErrors({});
+    setSuccessMsg("");
     setUserModal(true);
   };
 
+  // ── OPEN EDIT MODAL ──
   const openEdit = (u) => {
     setEditUser(u);
     setForm({
-      name: u.name, email: u.email, phone: u.phone || "",
-      role: u.role, facility_id: u.facility_id || "",
-      password: "", status: u.status,
+      name: u.name || "",
+      email: u.email || "",
+      phone: u.phone || "",
+      role: u.role || "",
+      facility_id: u.facility_id || "",
+      password: "",
+      status: u.status || "active",
     });
-    setError("");
+    setErrors({});
+    setSuccessMsg("");
     setUserModal(true);
   };
 
+  // ── VALIDATE FORM ──
+  const validate = () => {
+    const newErrors = {};
+    if (!form.name.trim()) newErrors.name = "Full name is required.";
+    if (!form.email.trim()) newErrors.email = "Email address is required.";
+    if (!form.role) newErrors.role = "Please select a role.";
+    if (!editUser && !form.password) newErrors.password = "Password is required for new users.";
+    if (form.password && form.password.length < 8) newErrors.password = "Password must be at least 8 characters.";
+    if (form.role === "medical_officer" && !form.facility_id) newErrors.facility_id = "Please assign a facility for Medical Officer.";
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // ── SAVE USER ──
   const saveUser = async () => {
-    if (!form.name.trim() || !form.email.trim() || !form.role) {
-      setError("Please fill in all required fields.");
-      return;
-    }
+    if (!validate()) return;
     setSaving(true);
-    setError("");
+    setErrors({});
+    setSuccessMsg("");
+
     try {
-      if (editUser) {
-        await api.put(`/users/${editUser.id}`, form);
-      } else {
-        if (!form.password) { setError("Password is required."); setSaving(false); return; }
-        await api.post("/users", form);
+      // Prepare data to send
+      const payload = {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || null,
+        role: form.role,
+        status: form.status,
+        facility_id: form.role === "medical_officer" ? form.facility_id : null,
+      };
+
+      // Only include password if provided
+      if (form.password) {
+        payload.password = form.password;
       }
-      await fetchData();
-      setUserModal(false);
+
+      let res;
+      if (editUser) {
+        // UPDATE existing user
+        res = await api.put(`/users/${editUser.id}`, payload);
+        // Update user in local state
+        setUsers(prev => prev.map(u =>
+          u.id === editUser.id ? res.data.user : u
+        ));
+        setSuccessMsg(`User "${form.name}" updated successfully!`);
+      } else {
+        // 1. Tuma taarifa za user mpya kwenye database
+        await api.post("/users", payload);
+
+        // 2. Onyesha ujumbe wa mafanikio
+        setSuccessMsg(`User "${form.name}" created successfully!`);
+
+        // 3. Piga tena data (re-fetch) kutoka kwenye database
+        // Hii itafanya ile listi ya 'users' kwenye state isasishwe na data mpya kabisa
+        await fetchData();
+
+        // 4. Funga modal baada ya muda mfupi
+        setTimeout(() => {
+          setUserModal(false);
+          setSuccessMsg("");
+        }, 2000);
+      }
+
     } catch (err) {
       if (err.response?.data?.errors) {
-        const errs = err.response.data.errors;
-        setError(Object.values(errs).flat().join(" "));
+        // Laravel validation errors
+        const laravelErrors = err.response.data.errors;
+        const formattedErrors = {};
+        Object.keys(laravelErrors).forEach(key => {
+          formattedErrors[key] = laravelErrors[key][0];
+        });
+        setErrors(formattedErrors);
+      } else if (err.response?.data?.message) {
+        setErrors({ general: err.response.data.message });
       } else {
-        setError("Something went wrong. Please try again.");
+        setErrors({ general: "Something went wrong. Please try again." });
       }
     } finally {
       setSaving(false);
     }
   };
 
+  // ── TOGGLE STATUS ──
   const toggleStatus = async (u) => {
     try {
       await api.put(`/users/${u.id}/toggle-status`);
@@ -144,6 +197,7 @@ export default function UserManagement() {
     }
   };
 
+  // ── DELETE USER ──
   const confirmDelete = async () => {
     setDeleting(true);
     try {
@@ -151,7 +205,7 @@ export default function UserManagement() {
       setUsers(prev => prev.filter(u => u.id !== deleteUser.id));
       setDeleteModal(false);
     } catch (err) {
-      alert("Failed to delete user.");
+      alert(err.response?.data?.message || "Failed to delete user.");
     } finally {
       setDeleting(false);
     }
@@ -187,11 +241,12 @@ export default function UserManagement() {
     },
   ];
 
-  const inputStyle = {
-    width: "100%", padding: "0.6rem 0.85rem", border: "1.5px solid #D4DDD4",
-    borderRadius: 8, fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
-    outline: "none", boxSizing: "border-box",
-  };
+  const inputStyle = (hasError) => ({
+    width: "100%", padding: "0.6rem 0.85rem",
+    border: hasError ? "1.5px solid #C62828" : "1.5px solid #D4DDD4",
+    borderRadius: 8, fontSize: "0.83rem",
+    fontFamily: "'DM Sans',sans-serif", outline: "none", boxSizing: "border-box",
+  });
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", fontFamily: "'DM Sans',sans-serif", background: "#F3F6F3" }}>
@@ -324,7 +379,7 @@ export default function UserManagement() {
                 color: "#0D1F0F", margin: 0
               }}>User Management</h2>
               <p style={{ fontSize: "0.78rem", color: "#6B8070", marginTop: 2 }}>
-                Manage all system users and their roles
+                Add and manage system users — assign roles for login access
               </p>
             </div>
             <button onClick={openAdd}
@@ -383,7 +438,6 @@ export default function UserManagement() {
                 transform: "translateY(-50%)", color: "#9E9E9E", fontSize: "0.82rem"
               }}></i>
               <input value={search} onChange={e => setSearch(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && fetchUsers()}
                 placeholder="Search by name or email..."
                 style={{
                   width: "100%", padding: "0.55rem 1rem 0.55rem 2.2rem",
@@ -391,25 +445,27 @@ export default function UserManagement() {
                   fontFamily: "'DM Sans',sans-serif", outline: "none", boxSizing: "border-box"
                 }} />
             </div>
-            {[
-              {
-                val: roleF, set: setRoleF, opts: [["", "All Roles"], ["admin", "Admin"],
-                ["coordinator", "Coordinator"], ["medical_officer", "Medical Officer"]]
-              },
-              {
-                val: statusF, set: setStatusF, opts: [["", "All Status"],
-                ["active", "Active"], ["inactive", "Inactive"]]
-              },
-            ].map((f, i) => (
-              <select key={i} value={f.val} onChange={e => f.set(e.target.value)}
-                style={{
-                  padding: "0.55rem 0.9rem", border: "1.5px solid #D4DDD4", borderRadius: 8,
-                  fontSize: "0.82rem", fontFamily: "'DM Sans',sans-serif", outline: "none",
-                  background: "#fff", color: "#3A4F3C"
-                }}>
-                {f.opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            ))}
+            <select value={roleF} onChange={e => setRoleF(e.target.value)}
+              style={{
+                padding: "0.55rem 0.9rem", border: "1.5px solid #D4DDD4", borderRadius: 8,
+                fontSize: "0.82rem", fontFamily: "'DM Sans',sans-serif", outline: "none",
+                background: "#fff", color: "#3A4F3C"
+              }}>
+              <option value="">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="coordinator">Coordinator</option>
+              <option value="medical_officer">Medical Officer</option>
+            </select>
+            <select value={statusF} onChange={e => setStatusF(e.target.value)}
+              style={{
+                padding: "0.55rem 0.9rem", border: "1.5px solid #D4DDD4", borderRadius: 8,
+                fontSize: "0.82rem", fontFamily: "'DM Sans',sans-serif", outline: "none",
+                background: "#fff", color: "#3A4F3C"
+              }}>
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
           </div>
 
           {/* Table */}
@@ -441,7 +497,7 @@ export default function UserManagement() {
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" }}>
                   <thead>
                     <tr style={{ background: "#F3F6F3" }}>
-                      {["#", "User", "Role", "Facility", "Phone", "Status", "Created", "Actions"].map(h => (
+                      {["#", "User", "Role", "Facility", "Phone", "Status", "Actions"].map(h => (
                         <th key={h} style={{
                           padding: "0.65rem 0.9rem", textAlign: "left",
                           fontWeight: 600, color: "#6B8070", fontSize: "0.7rem",
@@ -453,7 +509,7 @@ export default function UserManagement() {
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={8} style={{ textAlign: "center", padding: "3rem", color: "#6B8070" }}>
+                      <tr><td colSpan={7} style={{ textAlign: "center", padding: "3rem", color: "#6B8070" }}>
                         <i className="fas fa-users" style={{
                           fontSize: "1.5rem", display: "block",
                           marginBottom: "0.5rem", color: "#D4DDD4"
@@ -464,7 +520,9 @@ export default function UserManagement() {
                       const rc = ROLE_CONFIG[u.role] || ROLE_CONFIG.coordinator;
                       return (
                         <tr key={u.id} style={{ borderBottom: "1px solid #F3F6F3" }}>
-                          <td style={{ padding: "0.75rem 0.9rem", color: "#6B8070", fontSize: "0.75rem" }}>{i + 1}</td>
+                          <td style={{ padding: "0.75rem 0.9rem", color: "#6B8070", fontSize: "0.75rem" }}>
+                            {i + 1}
+                          </td>
                           <td style={{ padding: "0.75rem 0.9rem" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <div style={{
@@ -481,12 +539,12 @@ export default function UserManagement() {
                                   display: "flex", alignItems: "center", gap: 5
                                 }}>
                                   {u.name}
-                                  {u.is_admin && (
+                                  {u.is_admin == 1 && (
                                     <span style={{
                                       background: "#FFF8E1", color: "#7B5E00",
-                                      fontSize: "0.62rem", padding: "1px 6px",
-                                      borderRadius: 8, fontWeight: 600,
-                                      display: "inline-flex", alignItems: "center", gap: 3
+                                      fontSize: "0.62rem", padding: "1px 6px", borderRadius: 8,
+                                      fontWeight: 600, display: "inline-flex",
+                                      alignItems: "center", gap: 3
                                     }}>
                                       <i className="fas fa-lock" style={{ fontSize: "0.55rem" }}></i>Admin
                                     </span>
@@ -498,9 +556,9 @@ export default function UserManagement() {
                           </td>
                           <td style={{ padding: "0.75rem 0.9rem" }}>
                             <span style={{
-                              background: rc.bg, color: rc.color, fontSize: "0.65rem",
-                              fontWeight: 600, padding: "3px 8px", borderRadius: 10,
-                              display: "inline-flex", alignItems: "center", gap: 3
+                              background: rc.bg, color: rc.color,
+                              fontSize: "0.65rem", fontWeight: 600, padding: "3px 8px",
+                              borderRadius: 10, display: "inline-flex", alignItems: "center", gap: 3
                             }}>
                               <i className={`fas ${rc.icon}`} style={{ fontSize: "0.62rem" }}></i>
                               {rc.label}
@@ -522,14 +580,11 @@ export default function UserManagement() {
                                 background: u.status === "active" ? "#4CAF50" : "#9E9E9E",
                                 marginRight: 5
                               }} />
-                              {u.status.charAt(0).toUpperCase() + u.status.slice(1)}
+                              {u.status === "active" ? "Active" : "Inactive"}
                             </div>
                           </td>
-                          <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.72rem", color: "#6B8070" }}>
-                            {u.created_at?.substring(0, 10) || "—"}
-                          </td>
                           <td style={{ padding: "0.75rem 0.9rem" }}>
-                            {u.is_admin ? (
+                            {u.is_admin == 1 ? (
                               <span style={{ fontSize: "0.68rem", color: "#9E9E9E", fontStyle: "italic" }}>
                                 Protected
                               </span>
@@ -540,7 +595,8 @@ export default function UserManagement() {
                                     background: "#E3F2FD", color: "#1565C0", border: "none",
                                     padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
                                     fontWeight: 600, cursor: "pointer"
-                                  }}>
+                                  }}
+                                  title="Edit User">
                                   <i className="fas fa-edit"></i>
                                 </button>
                                 <button onClick={() => toggleStatus(u)}
@@ -549,7 +605,8 @@ export default function UserManagement() {
                                     color: u.status === "active" ? "#E65100" : "#1B5E20",
                                     border: "none", padding: "3px 8px", borderRadius: 5,
                                     fontSize: "0.68rem", fontWeight: 600, cursor: "pointer"
-                                  }}>
+                                  }}
+                                  title={u.status === "active" ? "Deactivate" : "Activate"}>
                                   <i className={`fas ${u.status === "active" ? "fa-ban" : "fa-check"}`}></i>
                                 </button>
                                 <button onClick={() => { setDeleteUser(u); setDeleteModal(true); }}
@@ -557,7 +614,8 @@ export default function UserManagement() {
                                     background: "#FFEBEE", color: "#C62828", border: "none",
                                     padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
                                     fontWeight: 600, cursor: "pointer"
-                                  }}>
+                                  }}
+                                  title="Delete User">
                                   <i className="fas fa-trash-alt"></i>
                                 </button>
                               </div>
@@ -574,7 +632,7 @@ export default function UserManagement() {
         </div>
       </div>
 
-      {/* ADD/EDIT MODAL */}
+      {/* ── ADD/EDIT USER MODAL ── */}
       {userModal && (
         <div onClick={e => { if (e.target === e.currentTarget) setUserModal(false); }}
           style={{
@@ -585,6 +643,8 @@ export default function UserManagement() {
             background: "#fff", borderRadius: 16, width: "100%", maxWidth: 500,
             maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.25)"
           }}>
+
+            {/* Modal Header */}
             <div style={{
               padding: "1.2rem 1.4rem", borderBottom: "1px solid #E8EDE8",
               display: "flex", justifyContent: "space-between", alignItems: "center"
@@ -603,17 +663,38 @@ export default function UserManagement() {
                   cursor: "pointer", color: "#6B8070"
                 }}>×</button>
             </div>
+
             <div style={{ padding: "1.4rem" }}>
-              {error && (
+
+              {/* Success Message */}
+              {successMsg && (
                 <div style={{
-                  background: "#FFEBEE", border: "1px solid #FFCDD2",
-                  borderLeft: "4px solid #C62828", borderRadius: 8, padding: "0.6rem 0.9rem",
-                  marginBottom: "1rem", fontSize: "0.8rem", color: "#C62828"
+                  background: "#E8F5E9", border: "1px solid #A5D6A7",
+                  borderLeft: "4px solid #1B5E20", borderRadius: 8,
+                  padding: "0.75rem 1rem", marginBottom: "1rem",
+                  fontSize: "0.82rem", color: "#1B5E20",
+                  display: "flex", alignItems: "center", gap: 8
                 }}>
-                  {error}
+                  <i className="fas fa-check-circle"></i>{successMsg}
                 </div>
               )}
+
+              {/* General Error */}
+              {errors.general && (
+                <div style={{
+                  background: "#FFEBEE", border: "1px solid #FFCDD2",
+                  borderLeft: "4px solid #C62828", borderRadius: 8,
+                  padding: "0.75rem 1rem", marginBottom: "1rem",
+                  fontSize: "0.82rem", color: "#C62828",
+                  display: "flex", alignItems: "center", gap: 8
+                }}>
+                  <i className="fas fa-exclamation-circle"></i>{errors.general}
+                </div>
+              )}
+
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+
+                {/* Full Name */}
                 <div style={{ gridColumn: "1/-1" }}>
                   <label style={{
                     display: "block", fontSize: "0.76rem", fontWeight: 600,
@@ -621,29 +702,48 @@ export default function UserManagement() {
                   }}>
                     Full Name <span style={{ color: "#C62828" }}>*</span>
                   </label>
-                  <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                    placeholder="e.g. John Mwangi" style={inputStyle} />
+                  <input value={form.name}
+                    onChange={e => setForm({ ...form, name: e.target.value })}
+                    placeholder="e.g. Dr. John Mwangi"
+                    style={inputStyle(errors.name)} />
+                  {errors.name && (
+                    <div style={{ fontSize: "0.7rem", color: "#C62828", marginTop: 3 }}>{errors.name}</div>
+                  )}
                 </div>
+
+                {/* Email */}
                 <div>
                   <label style={{
                     display: "block", fontSize: "0.76rem", fontWeight: 600,
                     color: "#3A4F3C", marginBottom: 4
                   }}>
-                    Email <span style={{ color: "#C62828" }}>*</span>
+                    Email Address <span style={{ color: "#C62828" }}>*</span>
                   </label>
                   <input type="email" value={form.email}
                     onChange={e => setForm({ ...form, email: e.target.value })}
-                    placeholder="john@arusha.go.tz" style={inputStyle} />
+                    placeholder="john@arusha.go.tz"
+                    style={inputStyle(errors.email)} />
+                  {errors.email && (
+                    <div style={{ fontSize: "0.7rem", color: "#C62828", marginTop: 3 }}>{errors.email}</div>
+                  )}
                 </div>
+
+                {/* Phone */}
                 <div>
                   <label style={{
                     display: "block", fontSize: "0.76rem", fontWeight: 600,
                     color: "#3A4F3C", marginBottom: 4
-                  }}>Phone</label>
+                  }}>
+                    Phone Number
+                    <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>
+                  </label>
                   <input value={form.phone}
                     onChange={e => setForm({ ...form, phone: e.target.value })}
-                    placeholder="+255 7XX XXX XXX" style={inputStyle} />
+                    placeholder="+255 7XX XXX XXX"
+                    style={inputStyle(false)} />
                 </div>
+
+                {/* Role */}
                 <div>
                   <label style={{
                     display: "block", fontSize: "0.76rem", fontWeight: 600,
@@ -652,29 +752,43 @@ export default function UserManagement() {
                     Role <span style={{ color: "#C62828" }}>*</span>
                   </label>
                   <select value={form.role}
-                    onChange={e => setForm({ ...form, role: e.target.value })}
-                    style={inputStyle}>
+                    onChange={e => setForm({ ...form, role: e.target.value, facility_id: "" })}
+                    style={inputStyle(errors.role)}>
                     <option value="">-- Select Role --</option>
                     <option value="coordinator">Project Coordinator</option>
                     <option value="medical_officer">Medical Officer</option>
                   </select>
+                  {errors.role && (
+                    <div style={{ fontSize: "0.7rem", color: "#C62828", marginTop: 3 }}>{errors.role}</div>
+                  )}
                 </div>
+
+                {/* Facility — only for Medical Officer */}
                 {form.role === "medical_officer" && (
-                  <div>
+                  <div style={{ gridColumn: "1/-1" }}>
                     <label style={{
                       display: "block", fontSize: "0.76rem", fontWeight: 600,
                       color: "#3A4F3C", marginBottom: 4
-                    }}>Assign Facility</label>
+                    }}>
+                      Assign Facility <span style={{ color: "#C62828" }}>*</span>
+                    </label>
                     <select value={form.facility_id}
                       onChange={e => setForm({ ...form, facility_id: e.target.value })}
-                      style={inputStyle}>
-                      <option value="">-- Select Facility --</option>
+                      style={inputStyle(errors.facility_id)}>
+                      <option value="">-- Select Health Facility --</option>
                       {facilities.map(f => (
                         <option key={f.id} value={f.id}>{f.facility_name}</option>
                       ))}
                     </select>
+                    {errors.facility_id && (
+                      <div style={{ fontSize: "0.7rem", color: "#C62828", marginTop: 3 }}>
+                        {errors.facility_id}
+                      </div>
+                    )}
                   </div>
                 )}
+
+                {/* Password */}
                 <div>
                   <label style={{
                     display: "block", fontSize: "0.76rem", fontWeight: 600,
@@ -684,57 +798,92 @@ export default function UserManagement() {
                   </label>
                   <input type="password" value={form.password}
                     onChange={e => setForm({ ...form, password: e.target.value })}
-                    placeholder={editUser ? "Leave blank to keep current" : "Minimum 8 characters"}
-                    style={inputStyle} />
+                    placeholder={editUser ? "Leave blank to keep current" : "Min 8 characters"}
+                    style={inputStyle(errors.password)} />
+                  {errors.password && (
+                    <div style={{ fontSize: "0.7rem", color: "#C62828", marginTop: 3 }}>{errors.password}</div>
+                  )}
                 </div>
+
+                {/* Status */}
                 <div>
                   <label style={{
                     display: "block", fontSize: "0.76rem", fontWeight: 600,
                     color: "#3A4F3C", marginBottom: 4
-                  }}>Status</label>
+                  }}>Account Status</label>
                   <select value={form.status}
                     onChange={e => setForm({ ...form, status: e.target.value })}
-                    style={inputStyle}>
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
+                    style={inputStyle(false)}>
+                    <option value="active">Active — Can Login</option>
+                    <option value="inactive">Inactive — Cannot Login</option>
                   </select>
                 </div>
+
               </div>
+
+              {/* Info box */}
+              {!editUser && (
+                <div style={{
+                  background: "#E3F2FD", border: "1px solid #90CAF9",
+                  borderRadius: 8, padding: "0.7rem 0.9rem", marginTop: "1rem",
+                  fontSize: "0.78rem", color: "#1565C0",
+                  display: "flex", alignItems: "flex-start", gap: 7
+                }}>
+                  <i className="fas fa-info-circle" style={{ marginTop: 1 }}></i>
+                  <span>After creating the user, they can login at <strong>/login</strong> using
+                    the email and password you set. They will be redirected to their
+                    role-specific dashboard automatically.</span>
+                </div>
+              )}
             </div>
+
+            {/* Modal Footer */}
             <div style={{
               padding: "1rem 1.4rem", borderTop: "1px solid #E8EDE8",
               display: "flex", justifyContent: "flex-end", gap: "0.7rem"
             }}>
               <button onClick={() => setUserModal(false)}
                 style={{
-                  padding: "0.5rem 1.1rem", borderRadius: 7, border: "1.5px solid #D4DDD4",
-                  background: "#fff", cursor: "pointer", fontSize: "0.83rem",
+                  padding: "0.5rem 1.1rem", borderRadius: 7,
+                  border: "1.5px solid #D4DDD4", background: "#fff",
+                  cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>
               <button onClick={saveUser} disabled={saving}
                 style={{
-                  padding: "0.5rem 1.2rem", borderRadius: 7, background: "#1B5E20",
-                  color: "#fff", border: "none", cursor: "pointer", fontWeight: 600,
-                  fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
+                  padding: "0.5rem 1.2rem", borderRadius: 7,
+                  background: saving ? "#A5D6A7" : "#1B5E20",
+                  color: "#fff", border: "none",
+                  cursor: saving ? "not-allowed" : "pointer",
+                  fontWeight: 600, fontSize: "0.83rem",
+                  fontFamily: "'DM Sans',sans-serif",
                   display: "flex", alignItems: "center", gap: 5
                 }}>
-                {saving ? "Saving..." : <><i className="fas fa-save"></i>
-                  {editUser ? "Update User" : "Save User"}</>}
+                {saving ? (
+                  <><div style={{
+                    width: 14, height: 14, border: "2px solid rgba(255,255,255,0.4)",
+                    borderTop: "2px solid #fff", borderRadius: "50%",
+                    animation: "spin 0.8s linear infinite"
+                  }}></div>Saving...</>
+                ) : (
+                  <><i className="fas fa-save"></i>
+                    {editUser ? "Update User" : "Create User & Send Access"}</>
+                )}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* DELETE MODAL */}
-      {deleteModal && (
+      {/* ── DELETE MODAL ── */}
+      {deleteModal && deleteUser && (
         <div onClick={e => { if (e.target === e.currentTarget) setDeleteModal(false); }}
           style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200,
             display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem"
           }}>
           <div style={{
-            background: "#fff", borderRadius: 14, width: "100%", maxWidth: 360,
+            background: "#fff", borderRadius: 14, width: "100%", maxWidth: 380,
             padding: "1.8rem", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.25)"
           }}>
             <div style={{
@@ -748,15 +897,21 @@ export default function UserManagement() {
               fontFamily: "'Playfair Display',serif", fontSize: "1.1rem",
               color: "#0D1F0F", marginBottom: "0.5rem"
             }}>Delete User?</h3>
-            <p style={{ fontSize: "0.82rem", color: "#6B8070", marginBottom: "1.4rem", lineHeight: 1.5 }}>
-              Are you sure you want to delete <strong>"{deleteUser?.name}"</strong>?
-              This action cannot be undone.
+            <p style={{
+              fontSize: "0.82rem", color: "#6B8070",
+              marginBottom: "0.3rem", lineHeight: 1.5
+            }}>
+              Are you sure you want to delete <strong>"{deleteUser.name}"</strong>?
+            </p>
+            <p style={{ fontSize: "0.75rem", color: "#C62828", marginBottom: "1.4rem" }}>
+              ⚠ This user will lose access to the system immediately.
             </p>
             <div style={{ display: "flex", gap: "0.7rem", justifyContent: "center" }}>
               <button onClick={() => setDeleteModal(false)}
                 style={{
-                  padding: "0.5rem 1.2rem", borderRadius: 7, border: "1.5px solid #D4DDD4",
-                  background: "#fff", cursor: "pointer", fontSize: "0.83rem",
+                  padding: "0.5rem 1.2rem", borderRadius: 7,
+                  border: "1.5px solid #D4DDD4", background: "#fff",
+                  cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>
               <button onClick={confirmDelete} disabled={deleting}

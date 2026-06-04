@@ -1,13 +1,13 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\FacilityController;
-use App\Http\Controllers\Api\FacilityNeedController;
-use App\Http\Controllers\Api\FeedbackController;
-use App\Http\Controllers\Api\NotificationController;
-use App\Http\Controllers\Api\ProjectController;
-use App\Http\Controllers\Api\ProjectUpdateController;
-use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FacilityController;
+use App\Http\Controllers\FacilityNeedController;
+use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectUpdateController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
@@ -21,7 +21,7 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::get('/projects/public', [ProjectController::class, 'publicIndex']);
 
 // Public Feedback Submit (Citizens can submit)
-Route::post('/feedback', [FeedbackController::class, 'store']);
+Route::post('/feedback', [FeedbackController::class, 'adduser']);
 
 // ============================================================
 // PROTECTED ROUTES (Authentication Required)

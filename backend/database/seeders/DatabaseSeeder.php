@@ -33,11 +33,11 @@ class DatabaseSeeder extends Seeder
         }
 
         // ── 2. USERS ───────────────────────────────────────────
-        $password = Hash::make('Admin@1234');
+        $password = Hash::make('admin123');
 
         $admin = User::create([
             'name'        => 'System Administrator',
-            'email'       => 'admin@arusha.go.tz',
+            'email'       => 'admin@gmail.com',
             'password'    => $password,
             'role'        => 'admin',
             'facility_id' => null,
@@ -48,7 +48,7 @@ class DatabaseSeeder extends Seeder
 
         $coordinator1 = User::create([
             'name'        => 'Sarah Kimaro',
-            'email'       => 'coordinator@arusha.go.tz',
+            'email'       => 'sarah@gmail.com',
             'password'    => $password,
             'role'        => 'coordinator',
             'facility_id' => null,
@@ -59,7 +59,7 @@ class DatabaseSeeder extends Seeder
 
         $coordinator2 = User::create([
             'name'        => 'John Mwangi',
-            'email'       => 'coordinator2@arusha.go.tz',
+            'email'       => 'john@gmail.com',
             'password'    => $password,
             'role'        => 'coordinator',
             'facility_id' => null,
@@ -70,7 +70,7 @@ class DatabaseSeeder extends Seeder
 
         $medical1 = User::create([
             'name'        => 'Dr. Amina Hassan',
-            'email'       => 'medical@arusha.go.tz',
+            'email'       => 'amina@gmail.com',
             'password'    => $password,
             'role'        => 'medical_officer',
             'facility_id' => 1,
@@ -81,7 +81,7 @@ class DatabaseSeeder extends Seeder
 
         $medical2 = User::create([
             'name'        => 'Dr. Grace Lema',
-            'email'       => 'medical2@arusha.go.tz',
+            'email'       => 'grace@gmail.com',
             'password'    => $password,
             'role'        => 'medical_officer',
             'facility_id' => 2,

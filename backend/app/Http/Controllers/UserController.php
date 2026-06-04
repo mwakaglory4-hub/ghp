@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -10,13 +10,17 @@ use Illuminate\Support\Facades\Validator;
 class UserController extends Controller
 {
     // 1. Leta watumiaji wote kwenye React Table bila kutafuta relationship ya facilities iliyofeli
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(User::all(), 200);
+        // Ondoa filter kwanza ili tuone kama data inatoka
+        $users = User::all();
+
+        // Rudisha data kama kawaida
+        return response()->json($users, 200);
     }
 
     // 2. Kazi ya ku-add mtumiaji mpya kutoka kwenye fomu
-    public function addUser(Request $request)
+    public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',

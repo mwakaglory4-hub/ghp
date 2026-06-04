@@ -4,7 +4,7 @@ import api from "../../api/axios";
 
 const NEED_TYPES = [
   { value: "equipment", label: "Medical Equipment", icon: "fa-tools", desc: "Ventilators, monitors, surgical tools" },
-  { value: "construction", label: "Construction/Renovation", icon: "fa-hard-hat", desc: "Building works, repairs, renovations" },
+  { value: "construction", label: "Construction / Renovation", icon: "fa-hard-hat", desc: "Building works, repairs, renovations" },
   { value: "medicine", label: "Medicine & Pharmaceuticals", icon: "fa-pills", desc: "Drugs, vaccines, medical supplies" },
   { value: "other", label: "Other", icon: "fa-box", desc: "Any other facility need" },
 ];
@@ -50,20 +50,28 @@ export default function SubmitFacilityNeed() {
 
     setLoading(true);
     try {
-      await api.post("/facility-needs", {
+      const res = await api.post("/facility-needs", {
         need_title: form.title,
         need_type: form.type,
         description: form.description,
         quantity: form.quantity || null,
         priority: form.priority,
       });
-      setSubmitted(true);
-      fetchData(); // Refresh recent needs
+
+      if (res.data.success) {
+        setSubmitted(true);
+        // Refresh recent needs
+        const needsRes = await api.get("/facility-needs");
+        setRecentNeeds((needsRes.data.needs || []).slice(0, 3));
+      }
     } catch (err) {
       if (err.response?.data?.message) {
         setError(err.response.data.message);
+      } else if (err.response?.data?.errors) {
+        const errs = err.response.data.errors;
+        setError(Object.values(errs).flat().join(" "));
       } else {
-        setError("Failed to submit. Please try again.");
+        setError("Failed to submit. Please check your connection and try again.");
       }
       console.error("Error submitting need:", err);
     } finally {
@@ -102,7 +110,6 @@ export default function SubmitFacilityNeed() {
     border: "1.5px solid #D4DDD4", borderRadius: 8,
     fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
     outline: "none", boxSizing: "border-box", color: "#0D1F0F",
-    transition: "border-color 0.2s",
   };
 
   const NAVITEMS = [
@@ -255,7 +262,8 @@ export default function SubmitFacilityNeed() {
               color: "#0D1F0F", margin: 0
             }}>Submit Facility Need</h2>
             <p style={{ fontSize: "0.78rem", color: "#6B8070", marginTop: 2 }}>
-              Submit a request for equipment, construction, medicine or other facility needs
+              Submit a request for equipment, construction, medicine or other needs.
+              Admin will be notified immediately.
             </p>
           </div>
 
@@ -279,17 +287,11 @@ export default function SubmitFacilityNeed() {
                     color: "#fff", fontFamily: "'Playfair Display',serif",
                     fontSize: "1.2rem", marginBottom: "0.5rem"
                   }}>Need Submitted Successfully!</h3>
-                  <p style={{
-                    color: "rgba(255,255,255,0.65)", fontSize: "0.85rem",
-                    marginBottom: "0.4rem"
-                  }}>
-                    Your facility need has been submitted to Admin for review.
+                  <p style={{ color: "rgba(255,255,255,0.65)", fontSize: "0.85rem", marginBottom: "0.4rem" }}>
+                    Your facility need has been submitted and Admin has been notified.
                   </p>
-                  <p style={{
-                    color: "rgba(255,255,255,0.5)", fontSize: "0.78rem",
-                    marginBottom: "1.5rem"
-                  }}>
-                    📱 SMS confirmation sent to your phone.
+                  <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.78rem", marginBottom: "1.5rem" }}>
+                    ✅ It will now appear in Admin's Facility Needs list.
                   </p>
                   <div style={{ display: "flex", gap: "0.8rem", justifyContent: "center" }}>
                     <button onClick={handleReset}
@@ -333,7 +335,7 @@ export default function SubmitFacilityNeed() {
                         fontSize: "1rem", color: "#0D1F0F"
                       }}>Facility Need Form</div>
                       <div style={{ fontSize: "0.72rem", color: "#6B8070" }}>
-                        Fields marked * are required
+                        All fields marked * are required
                       </div>
                     </div>
                   </div>
@@ -358,9 +360,9 @@ export default function SubmitFacilityNeed() {
                       <label style={{
                         display: "block", fontSize: "0.76rem", fontWeight: 600,
                         color: "#3A4F3C", marginBottom: 4
-                      }}>Your Facility</label>
-                      <input value={facility?.facility_name || "Loading..."} readOnly
-                        style={{ ...inputStyle, background: "#F3F6F3", color: "#6B8070" }} />
+                      }}>Your Assigned Facility</label>
+                      <input value={facility?.facility_name || "Loading..."}
+                        readOnly style={{ ...inputStyle, background: "#F3F6F3", color: "#6B8070" }} />
                     </div>
 
                     {/* Need Title */}
@@ -422,16 +424,14 @@ export default function SubmitFacilityNeed() {
                       </label>
                       <textarea value={form.description}
                         onChange={e => update("description", e.target.value.substring(0, 500))}
-                        rows={4} placeholder="Describe the need in detail..."
+                        rows={4} placeholder="Describe the need in detail — what it is, why it's needed..."
                         style={{ ...inputStyle, resize: "vertical", minHeight: 100 }}
                         onFocus={e => e.target.style.borderColor = "#6A1B9A"}
                         onBlur={e => e.target.style.borderColor = "#D4DDD4"} />
                       <div style={{
                         fontSize: "0.67rem", color: "#9E9E9E",
                         textAlign: "right", marginTop: 2
-                      }}>
-                        {form.description.length} / 500
-                      </div>
+                      }}>{form.description.length} / 500</div>
                     </div>
 
                     {/* Quantity */}
@@ -529,34 +529,31 @@ export default function SubmitFacilityNeed() {
             {/* RIGHT SIDEBAR */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
 
-              {/* Guidelines */}
+              {/* Info */}
               <div style={{
-                background: "#fff", borderRadius: 12,
-                border: "1px solid #E0E8E0", overflow: "hidden"
+                background: "#E8F5E9", borderRadius: 12,
+                border: "1px solid #A5D6A7", padding: "1rem 1.1rem"
               }}>
-                <div style={{ padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0" }}>
-                  <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>
-                    <i className="fas fa-info-circle" style={{ color: "#6A1B9A", marginRight: 6 }}></i>
-                    Submission Guidelines
-                  </span>
+                <div style={{ fontSize: "0.82rem", fontWeight: 600, color: "#1B5E20", marginBottom: "0.7rem" }}>
+                  <i className="fas fa-info-circle" style={{ marginRight: 5 }}></i>
+                  What happens next?
                 </div>
-                <div style={{ padding: "1rem 1.1rem" }}>
-                  {[
-                    "Be specific about what you need and why",
-                    "Include quantity and specifications where possible",
-                    "Choose the correct priority level",
-                    "Admin will review within 3-5 working days",
-                    "You will receive SMS when status changes",
-                  ].map((g, i) => (
-                    <div key={i} style={{
-                      display: "flex", alignItems: "flex-start", gap: 8,
-                      marginBottom: 8, fontSize: "0.78rem", color: "#3A4F3C"
-                    }}>
-                      <i className="fas fa-check" style={{ color: "#1B5E20", marginTop: 2, flexShrink: 0 }}></i>
-                      <span>{g}</span>
-                    </div>
-                  ))}
-                </div>
+                {[
+                  "Your need is submitted to the database immediately",
+                  "Admin receives a notification instantly",
+                  "It appears in Admin's Facility Needs list",
+                  "You receive a confirmation notification",
+                  "Admin will respond within 3-5 working days",
+                  "You'll be notified when status changes",
+                ].map((g, i) => (
+                  <div key={i} style={{
+                    display: "flex", alignItems: "flex-start", gap: 6,
+                    marginBottom: 6, fontSize: "0.76rem", color: "#2E7D32"
+                  }}>
+                    <span style={{ fontWeight: 700, flexShrink: 0 }}>{i + 1}.</span>
+                    <span>{g}</span>
+                  </div>
+                ))}
               </div>
 
               {/* Recent Needs */}
@@ -577,7 +574,7 @@ export default function SubmitFacilityNeed() {
                     View All →
                   </span>
                 </div>
-                <div style={{ padding: "0.8rem 1.1rem" }}>
+                <div style={{ padding: "0.5rem 1.1rem" }}>
                   {recentNeeds.length === 0 ? (
                     <div style={{
                       textAlign: "center", padding: "1rem", color: "#9E9E9E",
@@ -597,20 +594,13 @@ export default function SubmitFacilityNeed() {
                           {n.created_at?.substring(0, 10) || "—"}
                         </div>
                       </div>
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 3 }}>
-                        <span style={{
-                          background: "#E3F2FD", color: "#1565C0",
-                          fontSize: "0.6rem", fontWeight: 700, padding: "1px 6px", borderRadius: 8
-                        }}>
-                          {n.status}
-                        </span>
-                        <span style={{
-                          background: "#FFEBEE", color: "#C62828",
-                          fontSize: "0.6rem", fontWeight: 600, padding: "1px 6px", borderRadius: 8
-                        }}>
-                          {n.priority}
-                        </span>
-                      </div>
+                      <span style={{
+                        background: n.status === "approved" ? "#E8F5E9" : n.status === "rejected" ? "#FFEBEE" : "#E3F2FD",
+                        color: n.status === "approved" ? "#1B5E20" : n.status === "rejected" ? "#C62828" : "#1565C0",
+                        fontSize: "0.62rem", fontWeight: 700, padding: "2px 7px", borderRadius: 8
+                      }}>
+                        {n.status}
+                      </span>
                     </div>
                   ))}
                 </div>

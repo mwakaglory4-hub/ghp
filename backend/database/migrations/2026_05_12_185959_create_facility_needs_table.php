@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('facility_needs', function (Blueprint $table) {
             $table->increments('id');
-            $table->unsignedInteger('facility_id');
+            $table->unsignedBigInteger('facility_id');
             $table->unsignedBigInteger('submitted_by');
             $table->string('need_title', 255);
             $table->enum('need_type', ['equipment', 'construction', 'medicine', 'other']);
@@ -24,28 +24,28 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('facility_id')
-                  ->references('id')
-                  ->on('facilities')
-                  ->onDelete('restrict')
-                  ->onUpdate('cascade');
+                ->references('id')
+                ->on('facilities')
+                ->onDelete('restrict')
+                ->onUpdate('cascade');
 
             $table->foreign('submitted_by')
-                  ->references('id')
-                  ->on('users')
-                  ->onDelete('restrict')
-                  ->onUpdate('cascade');
+                ->references('id')
+                ->on('users')
+                ->onDelete('restrict')
+                ->onUpdate('cascade');
 
             $table->foreign('responded_by')
-                  ->references('id')
-                  ->on('users')
-                  ->onDelete('set null')
-                  ->onUpdate('cascade');
+                ->references('id')
+                ->on('users')
+                ->onDelete('set null')
+                ->onUpdate('cascade');
 
             $table->foreign('linked_project')
-                  ->references('id')
-                  ->on('health_projects')
-                  ->onDelete('set null')
-                  ->onUpdate('cascade');
+                ->references('id')
+                ->on('health_projects')
+                ->onDelete('set null')
+                ->onUpdate('cascade');
         });
     }
 
