@@ -123,7 +123,7 @@ export default function AdminDashboard() {
     } finally {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      navigate("/login");
+      navigate("/");
     }
   };
 
@@ -544,3 +544,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

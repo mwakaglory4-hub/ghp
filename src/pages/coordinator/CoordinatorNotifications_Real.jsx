@@ -72,7 +72,7 @@ export default function CoordinatorNotifications() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const filtered = notifications.filter(n => {
@@ -257,10 +257,13 @@ export default function CoordinatorNotifications() {
             )}
           </div>
 
-          {/* Stats */}
+          {/* Stats - VYUMBA VIMEWEKWA KATIKATI NA VIKUBWA ZAIDI */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))",
-            gap: "0.8rem", marginBottom: "1.2rem"
+            display: "grid", 
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            justifyContent: "center",
+            gap: "1rem", 
+            marginBottom: "1.5rem"
           }}>
             {[
               { icon: "fa-bell", bg: "#FFF3E0", color: "#E65100", num: notifications.length, label: "Total" },
@@ -275,21 +278,43 @@ export default function CoordinatorNotifications() {
               },
             ].map(s => (
               <div key={s.label} style={{
-                background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
-                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
+                background: "#fff", 
+                borderRadius: 12, 
+                padding: "1.2rem",
+                border: "1px solid #E0E8E0", 
+                display: "flex", 
+                alignItems: "center", 
+                justifyContent: "center",
+                gap: "1rem",
+                boxShadow: "0 2px 4px rgba(0,0,0,0.02)"
               }}>
                 <div style={{
-                  width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
-                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem"
+                  width: 46, 
+                  height: 46, 
+                  borderRadius: 10, 
+                  background: s.bg, 
+                  color: s.color,
+                  display: "flex", 
+                  alignItems: "center", 
+                  justifyContent: "center", 
+                  fontSize: "1.1rem",
+                  flexShrink: 0
                 }}>
                   <i className={`fas ${s.icon}`}></i>
                 </div>
                 <div>
                   <div style={{
-                    fontFamily: "'Playfair Display',serif", fontSize: "1.2rem",
-                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1
-                  }}>{s.num}</div>
-                  <div style={{ fontSize: "0.65rem", color: "#6B8070" }}>{s.label}</div>
+                    fontFamily: "'Playfair Display',serif", 
+                    fontSize: "1.5rem",
+                    fontWeight: 700, 
+                    color: "#0D1F0F", 
+                    lineHeight: 1.1
+                  }}>
+                    {s.num}
+                  </div>
+                  <div style={{ fontSize: "0.75rem", color: "#6B8070", fontWeight: 500, marginTop: 2 }}>
+                    {s.label}
+                  </div>
                 </div>
               </div>
             ))}

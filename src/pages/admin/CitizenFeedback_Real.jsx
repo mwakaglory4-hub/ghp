@@ -24,7 +24,14 @@ function Stars({ n }) {
 
 export default function CitizenFeedback() {
   const navigate = useNavigate();
-  const [feedbacks, setFeedbacks] = useState([]);
+  const [feedback, setFeedback] = useState([]);
+  const [summary, setSummary] = useState({
+    total: 0,
+    pending: 0,
+    reviewed: 0,
+    resolved: 0,
+    issues: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusF, setStatusF] = useState("");
@@ -39,7 +46,10 @@ export default function CitizenFeedback() {
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  useEffect(() => { fetchFeedbacks(); }, [statusF, catF]);
+  // ✨ IMEREKEBISHWA: Sasa inasikiliza pia mabadiliko ya "search" ili kuvuta data sahihi
+  useEffect(() => { 
+    fetchFeedbacks(); 
+  }, [statusF, catF, ratingF, search]);
 
   const fetchFeedbacks = async () => {
     setLoading(true);
@@ -49,10 +59,23 @@ export default function CitizenFeedback() {
       if (catF) params.category = catF;
       if (ratingF) params.rating = ratingF;
       if (search) params.search = search;
+      
       const res = await api.get("/feedback", { params });
-      setFeedbacks(res.data.feedback || []);
+      const fetched = res.data.feedback || [];
+      setFeedback(fetched);
+
+      const summaryFromBackend = res.data.summary || {};
+      setSummary({
+        total: summaryFromBackend.total ?? fetched.length,
+        pending: summaryFromBackend.pending ?? fetched.filter(f => f.status === "pending").length,
+        reviewed: summaryFromBackend.reviewed ?? fetched.filter(f => f.status === "reviewed").length,
+        resolved: summaryFromBackend.resolved ?? fetched.filter(f => f.status === "resolved").length,
+        issues: summaryFromBackend.issues ?? fetched.filter(f => f.category === "issue").length,
+      });
     } catch (err) {
       console.error("Error fetching feedback:", err);
+      setFeedback([]);
+      setSummary({ total: 0, pending: 0, reviewed: 0, resolved: 0, issues: 0 });
     } finally {
       setLoading(false);
     }
@@ -88,7 +111,7 @@ export default function CitizenFeedback() {
     if (!window.confirm("Delete this feedback?")) return;
     try {
       await api.delete(`/feedback/${id}`);
-      setFeedbacks(prev => prev.filter(fb => fb.id !== id));
+      setFeedback(prev => prev.filter(fb => fb.id !== id));
     } catch (err) {
       alert("Failed to delete feedback.");
     }
@@ -98,22 +121,25 @@ export default function CitizenFeedback() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
-  const filtered = feedbacks.filter(fb =>
-    !search ||
-    fb.comment?.toLowerCase().includes(search.toLowerCase()) ||
-    fb.project?.project_name?.toLowerCase().includes(search.toLowerCase()) ||
-    fb.citizen_name?.toLowerCase().includes(search.toLowerCase())
-  );
+  // ✨ IMEREKEBISHWA UI ULINZI (Optional Chaining): Kuzuia krashi kama baadhi ya data ni null au tupu
+  const filtered = feedback.filter(fb => {
+    if (!search) return true;
+    const searchLower = search.toLowerCase();
+    const commentMatch = fb.comment?.toLowerCase().includes(searchLower) || false;
+    const projectMatch = fb.project?.project_name?.toLowerCase().includes(searchLower) || false;
+    const citizenMatch = fb.citizen_name?.toLowerCase().includes(searchLower) || false;
+    return commentMatch || projectMatch || citizenMatch;
+  });
 
   const stats = {
-    total: feedbacks.length,
-    pending: feedbacks.filter(f => f.status === "pending").length,
-    reviewed: feedbacks.filter(f => f.status === "reviewed").length,
-    resolved: feedbacks.filter(f => f.status === "resolved").length,
-    issues: feedbacks.filter(f => f.category === "issue").length,
+    total: summary.total,
+    pending: summary.pending,
+    reviewed: summary.reviewed,
+    resolved: summary.resolved,
+    issues: summary.issues,
   };
 
   const NAVITEMS = [
@@ -237,7 +263,7 @@ export default function CitizenFeedback() {
       <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
         <div style={{
           background: "#fff", borderBottom: "1px solid #E0E8E0", padding: "0 1.6rem",
-          height: 58, display: "flex", alignItems: "center", justifyContent: "space-between",
+          height: 58, display: "flex", alignItems: "center", justifyWontent: "space-between",
           position: "sticky", top: 0, zIndex: 50
         }}>
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
@@ -314,7 +340,6 @@ export default function CitizenFeedback() {
                 transform: "translateY(-50%)", color: "#9E9E9E", fontSize: "0.82rem"
               }}></i>
               <input value={search} onChange={e => setSearch(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && fetchFeedbacks()}
                 placeholder="Search feedback or project..."
                 style={{
                   width: "100%", padding: "0.55rem 1rem 0.55rem 2.2rem",
@@ -399,7 +424,7 @@ export default function CitizenFeedback() {
                           marginRight: 3,
                           color: "#4CAF50", fontSize: "0.65rem"
                         }}></i>
-                        {fb.project?.project_name || "Unknown Project"}
+                        {fb.project?.project_name || "General/Unknown Project"}
                       </div>
                       <Stars n={fb.rating} />
                     </div>
@@ -557,7 +582,7 @@ export default function CitizenFeedback() {
               <button onClick={() => setRespondModal(false)}
                 style={{
                   padding: "0.5rem 1.1rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "#fff",
+                  border: "1.5px solid #D4DDD4", background: "#ff0101",
                   cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>

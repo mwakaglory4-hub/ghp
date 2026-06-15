@@ -34,6 +34,23 @@ class HealthProject extends Model
         'progress'   => 'integer',
     ];
 
+    // ── ACCESSORS ZA KUSAFISHA TAREHE MBRASTAA ──
+    public function getStartDateAttribute($value)
+    {
+        if (!$value || str_starts_with($value, '0000')) {
+            return null;
+        }
+        return $value;
+    }
+
+    public function getEndDateAttribute($value)
+    {
+        if (!$value || str_starts_with($value, '0000')) {
+            return null;
+        }
+        return $value;
+    }
+
     // ── RELATIONSHIPS ──
 
     // Project belongs to a facility

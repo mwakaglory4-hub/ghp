@@ -48,9 +48,10 @@ export default function SubmitFacilityNeed() {
     if (!form.description.trim()) { setError("Please add a description."); return; }
     if (!form.priority) { setError("Please select a priority level."); return; }
 
-    setLoading(true);
+    setLoading(true); //  Hapa pamebadilishwa kutoka loading(true) kwenda setLoading(true)
     try {
       const res = await api.post("/facility-needs", {
+        facility_id: user.facility_id || null, // Inatuma pia facility_id ya mtumiaji aliyelogin
         need_title: form.title,
         need_type: form.type,
         description: form.description,
@@ -58,9 +59,9 @@ export default function SubmitFacilityNeed() {
         priority: form.priority,
       });
 
-      if (res.data.success) {
+      if (res.data.success || res.status === 200 || res.status === 201) {
         setSubmitted(true);
-        // Refresh recent needs
+        // Refresh recent needs list
         const needsRes = await api.get("/facility-needs");
         setRecentNeeds((needsRes.data.needs || []).slice(0, 3));
       }
@@ -89,20 +90,7 @@ export default function SubmitFacilityNeed() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
-  };
-
-  const STATUS_CONFIG = {
-    received: { bg: "#E3F2FD", color: "#1565C0", label: "Received" },
-    inprogress: { bg: "#FFF3E0", color: "#E65100", label: "In Progress" },
-    approved: { bg: "#E8F5E9", color: "#1B5E20", label: "Approved" },
-    rejected: { bg: "#FFEBEE", color: "#C62828", label: "Rejected" },
-  };
-
-  const PRIORITY_CONFIG = {
-    high: { bg: "#FFEBEE", color: "#C62828", label: "High" },
-    medium: { bg: "#FFF3E0", color: "#E65100", label: "Medium" },
-    low: { bg: "#E8F5E9", color: "#1B5E20", label: "Low" },
+    navigate("/");
   };
 
   const inputStyle = {
@@ -110,6 +98,7 @@ export default function SubmitFacilityNeed() {
     border: "1.5px solid #D4DDD4", borderRadius: 8,
     fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
     outline: "none", boxSizing: "border-box", color: "#0D1F0F",
+    background: "#ffffff", 
   };
 
   const NAVITEMS = [
@@ -269,43 +258,44 @@ export default function SubmitFacilityNeed() {
 
           <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1.2rem" }}>
 
-            {/* FORM */}
+            {/* FORM / SUCCESS CARD */}
             <div>
               {submitted ? (
                 <div style={{
-                  background: "linear-gradient(135deg,#4A148C,#6A1B9A)",
-                  borderRadius: 14, padding: "2.5rem 2rem", textAlign: "center"
+                  background: "#fff",
+                  borderRadius: 14, padding: "2.5rem 2rem", textAlign: "center",
+                  border: "1px solid #E0E8E0"
                 }}>
                   <div style={{
-                    width: 70, height: 70, background: "#F9A825", borderRadius: "50%",
+                    width: 70, height: 70, background: "#E8F5E9", borderRadius: "50%",
                     display: "flex", alignItems: "center", justifyContent: "center",
-                    margin: "0 auto 1.2rem", fontSize: "1.8rem", color: "#4A148C"
+                    margin: "0 auto 1.2rem", fontSize: "1.8rem", color: "#2E7D32"
                   }}>
                     <i className="fas fa-check"></i>
                   </div>
                   <h3 style={{
-                    color: "#fff", fontFamily: "'Playfair Display',serif",
-                    fontSize: "1.2rem", marginBottom: "0.5rem"
+                    color: "#0D1F0F", fontFamily: "'Playfair Display',serif",
+                    fontSize: "1.2rem", marginBottom: "0.5rem", fontWeight: 700
                   }}>Need Submitted Successfully!</h3>
-                  <p style={{ color: "rgba(255,255,255,0.65)", fontSize: "0.85rem", marginBottom: "0.4rem" }}>
+                  <p style={{ color: "#3A4F3C", fontSize: "0.85rem", marginBottom: "0.4rem" }}>
                     Your facility need has been submitted and Admin has been notified.
                   </p>
-                  <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.78rem", marginBottom: "1.5rem" }}>
+                  <p style={{ color: "#6B8070", fontSize: "0.78rem", marginBottom: "1.5rem" }}>
                     ✅ It will now appear in Admin's Facility Needs list.
                   </p>
                   <div style={{ display: "flex", gap: "0.8rem", justifyContent: "center" }}>
                     <button onClick={handleReset}
                       style={{
-                        background: "rgba(255,255,255,0.1)",
-                        border: "1px solid rgba(255,255,255,0.2)", color: "#fff",
+                        background: "#fff",
+                        border: "1.5px solid #D4DDD4", color: "#3A4F3C",
                         padding: "0.55rem 1.2rem", borderRadius: 8, fontWeight: 600,
                         cursor: "pointer", fontFamily: "'DM Sans',sans-serif", fontSize: "0.83rem"
                       }}>
-                      <i className="fas fa-plus" style={{ marginRight: 5 }}></i>Submit Another
+                      <i className="fas fa-plus" style={{ marginRight: 5, color: "#6A1B9A" }}></i>Submit Another
                     </button>
                     <button onClick={() => navigate("/medical/needs")}
                       style={{
-                        background: "#F9A825", border: "none", color: "#4A148C",
+                        background: "#6A1B9A", border: "none", color: "#fff",
                         padding: "0.55rem 1.2rem", borderRadius: 8, fontWeight: 700,
                         cursor: "pointer", fontFamily: "'DM Sans',sans-serif", fontSize: "0.83rem"
                       }}>
@@ -355,7 +345,7 @@ export default function SubmitFacilityNeed() {
                       </div>
                     )}
 
-                    {/* Facility (readonly) */}
+                    {/* Facility */}
                     <div style={{ marginBottom: "1.2rem" }}>
                       <label style={{
                         display: "block", fontSize: "0.76rem", fontWeight: 600,
@@ -375,9 +365,7 @@ export default function SubmitFacilityNeed() {
                       </label>
                       <input value={form.title} onChange={e => update("title", e.target.value)}
                         placeholder="e.g. Procurement of Dialysis Machine"
-                        style={inputStyle}
-                        onFocus={e => e.target.style.borderColor = "#6A1B9A"}
-                        onBlur={e => e.target.style.borderColor = "#D4DDD4"} />
+                        style={inputStyle} />
                     </div>
 
                     {/* Need Type */}
@@ -390,7 +378,7 @@ export default function SubmitFacilityNeed() {
                       </label>
                       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.7rem" }}>
                         {NEED_TYPES.map(t => (
-                          <button key={t.value} onClick={() => update("type", t.value)}
+                          <button key={t.value} type="button" onClick={() => update("type", t.value)}
                             style={{
                               padding: "0.8rem", borderRadius: 9, cursor: "pointer",
                               fontFamily: "'DM Sans',sans-serif", textAlign: "left",
@@ -425,9 +413,7 @@ export default function SubmitFacilityNeed() {
                       <textarea value={form.description}
                         onChange={e => update("description", e.target.value.substring(0, 500))}
                         rows={4} placeholder="Describe the need in detail — what it is, why it's needed..."
-                        style={{ ...inputStyle, resize: "vertical", minHeight: 100 }}
-                        onFocus={e => e.target.style.borderColor = "#6A1B9A"}
-                        onBlur={e => e.target.style.borderColor = "#D4DDD4"} />
+                        style={{ ...inputStyle, resize: "vertical", minHeight: 100 }} />
                       <div style={{
                         fontSize: "0.67rem", color: "#9E9E9E",
                         textAlign: "right", marginTop: 2
@@ -444,10 +430,8 @@ export default function SubmitFacilityNeed() {
                         <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>
                       </label>
                       <input value={form.quantity} onChange={e => update("quantity", e.target.value)}
-                        placeholder="e.g. 2 units, 500 bottles, 1 service"
-                        style={inputStyle}
-                        onFocus={e => e.target.style.borderColor = "#6A1B9A"}
-                        onBlur={e => e.target.style.borderColor = "#D4DDD4"} />
+                        placeholder="e.g. 2 units, 500 bottles"
+                        style={inputStyle} />
                     </div>
 
                     {/* Priority */}
@@ -464,7 +448,7 @@ export default function SubmitFacilityNeed() {
                           { key: "medium", label: "🟡 Medium", desc: "Important but not urgent", bg: "#FFF3E0", color: "#E65100", border: "#E65100" },
                           { key: "low", label: "🟢 Low", desc: "Can wait for next cycle", bg: "#E8F5E9", color: "#1B5E20", border: "#1B5E20" },
                         ].map(p => (
-                          <button key={p.key} onClick={() => update("priority", p.key)}
+                          <button key={p.key} type="button" onClick={() => update("priority", p.key)}
                             style={{
                               flex: 1, padding: "0.75rem 0.5rem", borderRadius: 9,
                               cursor: "pointer", fontFamily: "'DM Sans',sans-serif", textAlign: "center",
@@ -490,7 +474,7 @@ export default function SubmitFacilityNeed() {
                       display: "flex", justifyContent: "space-between",
                       alignItems: "center", flexWrap: "wrap", gap: "0.7rem"
                     }}>
-                      <button onClick={handleReset}
+                      <button type="button" onClick={handleReset}
                         style={{
                           background: "#fff", border: "1.5px solid #D4DDD4", color: "#6B8070",
                           padding: "0.55rem 1.1rem", borderRadius: 8, fontSize: "0.83rem",
@@ -500,7 +484,7 @@ export default function SubmitFacilityNeed() {
                         }}>
                         <i className="fas fa-redo"></i> Reset
                       </button>
-                      <button onClick={handleSubmit} disabled={loading}
+                      <button type="button" onClick={handleSubmit} disabled={loading}
                         style={{
                           background: loading ? "#CE93D8" : "#6A1B9A", color: "#fff",
                           border: "none", padding: "0.6rem 1.5rem", borderRadius: 8,
@@ -528,7 +512,6 @@ export default function SubmitFacilityNeed() {
 
             {/* RIGHT SIDEBAR */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-
               {/* Info */}
               <div style={{
                 background: "#E8F5E9", borderRadius: 12,
@@ -620,7 +603,7 @@ export default function SubmitFacilityNeed() {
                   { label: "Facility Projects", icon: "fa-project-diagram", path: "/medical/projects" },
                   { label: "Go to Dashboard", icon: "fa-tachometer-alt", path: "/medical/dashboard" },
                 ].map(l => (
-                  <button key={l.label} onClick={() => navigate(l.path)}
+                  <button key={l.label} type="button" onClick={() => navigate(l.path)}
                     style={{
                       display: "flex", alignItems: "center", gap: 7, width: "100%",
                       padding: "0.5rem 0.7rem", background: "#F3F6F3", border: "none",

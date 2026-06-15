@@ -9,11 +9,29 @@ const STATUS_COLOR = {
   overdue:   { bg:"#FFEBEE", color:"#B71C1C", bar:"#EF5350" },
 };
 
+// Safe formatting for Budget - Handles text, numbers, and Laravel Eloquent objects
 function fmt(n) {
   if (!n) return "TSh 0";
-  if (n >= 1e9) return `TSh ${(n/1e9).toFixed(1)}B`;
-  if (n >= 1e6) return `TSh ${(n/1e6).toFixed(0)}M`;
-  return `TSh ${n.toLocaleString()}`;
+  
+  let actualNumber = 0;
+
+  // 1. Kama n ni Object {} (Inatokea pale mradi unapokuja na uhusiano wa jedwali la budgets)
+  if (typeof n === 'object') {
+    actualNumber = n.allocated_amount || n.amount || n.budget || n.budget_allocated || 0;
+  } else {
+    // 2. Kama n ni namba au string ya kawaida
+    actualNumber = n;
+  }
+
+  actualNumber = Number(actualNumber);
+
+  // Kama bado sio namba halali au ni sifuri
+  if (isNaN(actualNumber) || actualNumber === 0) return "TSh 0";
+  
+  // Format kulingana na ukubwa wa fedha (Billion, Million, au Elfu)
+  if (actualNumber >= 1e9) return `TSh ${(actualNumber/1e9).toFixed(1)}B`;
+  if (actualNumber >= 1e6) return `TSh ${(actualNumber/1e6).toFixed(0)}M`;
+  return `TSh ${actualNumber.toLocaleString()}`;
 }
 
 function Badge({ status }) {
@@ -92,7 +110,7 @@ export default function AdminProjects() {
     } finally {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      navigate("/login");
+      navigate("/");
     }
   };
 
@@ -265,8 +283,8 @@ export default function AdminProjects() {
           )}
 
           {/* Mini Stats */}
-          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",
-            gap:"0.8rem", marginBottom:"1rem" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(140px, 1fr))",
+            justifyContent:"center", gap:"0.8rem", marginBottom:"1rem" }}>
             {[
               { icon:"fa-list", bg:"#E8F5E9", color:"#1B5E20", num:stats.total, label:"Total" },
               { icon:"fa-calendar", bg:"#E3F2FD", color:"#1565C0", num:stats.planned, label:"Planned" },
@@ -275,15 +293,15 @@ export default function AdminProjects() {
               { icon:"fa-exclamation-triangle", bg:"#FFEBEE", color:"#C62828", num:stats.overdue, label:"Overdue" },
             ].map(s => (
               <div key={s.label} style={{ background:"#fff", borderRadius:10, padding:"0.8rem 1rem",
-                border:"1px solid #E0E8E0", display:"flex", alignItems:"center", gap:"0.7rem" }}>
+                border:"1px solid #E0E8E0", display:"flex", alignItems:"center", justifyContent:"center", gap:"0.7rem" }}>
                 <div style={{ width:36, height:36, borderRadius:8, background:s.bg, color:s.color,
-                  display:"flex", alignItems:"center", justifyContent:"center", fontSize:"0.88rem" }}>
+                  display:"flex", alignItems:"center", justifyContent:"center", fontSize:"0.88rem", flexShrink:0 }}>
                   <i className={`fas ${s.icon}`}></i>
                 </div>
                 <div>
                   <div style={{ fontFamily:"'Playfair Display',serif", fontSize:"1.2rem",
                     fontWeight:700, color:"#0D1F0F", lineHeight:1 }}>{s.num}</div>
-                  <div style={{ fontSize:"0.65rem", color:"#6B8070" }}>{s.label}</div>
+                  <div style={{ fontSize:"0.65rem", color:"#6B8070", whiteSpace:"nowrap" }}>{s.label}</div>
                 </div>
               </div>
             ))}
@@ -301,7 +319,7 @@ export default function AdminProjects() {
                 placeholder="Search projects..."
                 style={{ width:"100%", padding:"0.55rem 1rem 0.55rem 2.2rem",
                   border:"1.5px solid #D4DDD4", borderRadius:8, fontSize:"0.83rem",
-                  fontFamily:"'DM Sans',sans-serif", outline:"none", boxSizing:"border-box" }}/>
+                  fontFamily:"'DM Sans',sans-serif", outline:"none", boxSizing:"border-box", color:"#000000" }}/>
             </div>
             {[
               { val:statusF, set:setStatusF, opts:[["","All Status"],["planned","Planned"],
@@ -315,7 +333,7 @@ export default function AdminProjects() {
               <select key={i} value={f.val} onChange={e=>f.set(e.target.value)}
                 style={{ padding:"0.55rem 0.9rem", border:"1.5px solid #D4DDD4", borderRadius:8,
                   fontSize:"0.82rem", fontFamily:"'DM Sans',sans-serif", outline:"none",
-                  background:"#fff", color:"#3A4F3C" }}>
+                  background:"#fff", color:"#000000" }}>
                 {f.opts.map(([v,l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             ))}
@@ -369,15 +387,17 @@ export default function AdminProjects() {
                     ) : filtered.map((p, i) => (
                       <tr key={p.id} style={{ borderBottom:"1px solid #F3F6F3" }}>
                         <td style={{ padding:"0.7rem 0.9rem", color:"#6B8070", fontSize:"0.75rem" }}>{i+1}</td>
-                        <td style={{ padding:"0.7rem 0.9rem", fontWeight:600, maxWidth:180 }}>{p.project_name}</td>
+                        {/* 1. Project Name - Pure Black */}
+                        <td style={{ padding:"0.7rem 0.9rem", fontWeight:600, maxWidth:180, color:"#000000" }}>{p.project_name}</td>
+                        {/* 2. Type - Pure Black (Ndani ya kile kibox cha background f3f6f3) */}
                         <td style={{ padding:"0.7rem 0.9rem" }}>
-                          <span style={{ background:"#F3F6F3", color:"#3A4F3C",
-                            padding:"2px 7px", borderRadius:6, fontSize:"0.72rem" }}>
+                          <span style={{ background:"#F3F6F3", color:"#000000",
+                            padding:"2px 7px", borderRadius:6, fontSize:"0.72rem", fontWeight:500 }}>
                             {p.project_type}
                           </span>
                         </td>
-                        <td style={{ padding:"0.7rem 0.9rem", fontSize:"0.75rem",
-                          color:"#6B8070" }}>{p.facility?.facility_name || "—"}</td>
+                        {/* 3. Facility - Pure Black */}
+                        <td style={{ padding:"0.7rem 0.9rem", fontSize:"0.75rem", color:"#000000" }}>{p.facility?.facility_name || "—"}</td>
                         <td style={{ padding:"0.7rem 0.9rem", fontSize:"0.75rem" }}>{p.ward}</td>
                         <td style={{ padding:"0.7rem 0.9rem" }}><Badge status={p.status}/></td>
                         <td style={{ padding:"0.7rem 0.9rem" }}>
@@ -392,9 +412,9 @@ export default function AdminProjects() {
                           fontWeight:600, color:"#1B5E20", whiteSpace:"nowrap" }}>
                           {fmt(p.budget)}
                         </td>
-                        <td style={{ padding:"0.7rem 0.9rem", fontSize:"0.75rem",
-                          color: p.status==="overdue" ? "#C62828" : "#6B8070" }}>
-                          {p.end_date}
+                        {/* 4. End Date - Pure Black */}
+                        <td style={{ padding:"0.7rem 0.9rem", fontSize:"0.75rem", color:"#000000" }}>
+                          {p.end_date ? p.end_date.split('T')[0] : '—'}
                         </td>
                         <td style={{ padding:"0.7rem 0.9rem" }}>
                           <div style={{ display:"flex", gap:4 }}>

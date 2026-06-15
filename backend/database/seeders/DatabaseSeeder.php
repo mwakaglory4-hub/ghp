@@ -293,9 +293,11 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('✅ Database seeded successfully!');
         $this->command->info('──────────────────────────────────────');
-        $this->command->info('📧 admin@arusha.go.tz       | Admin@1234');
-        $this->command->info('📧 coordinator@arusha.go.tz | Admin@1234');
-        $this->command->info('📧 medical@arusha.go.tz     | Admin@1234');
+        $this->command->info('📧 admin@gmail.com    | admin123  (Admin)');
+        $this->command->info('📧 sarah@gmail.com    | admin123  (Coordinator)');
+        $this->command->info('📧 john@gmail.com     | admin123  (Coordinator)');
+        $this->command->info('📧 amina@gmail.com    | admin123  (Medical Officer)');
+        $this->command->info('📧 grace@gmail.com    | admin123  (Medical Officer)');
         $this->command->info('──────────────────────────────────────');
     }
 }

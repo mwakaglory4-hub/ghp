@@ -18,6 +18,8 @@ class Notification extends Model
         'is_read',
         'sms_sent',
         'sms_status',
+        'reference_id',
+        'reference_type',
     ];
 
     protected $casts = [
@@ -29,5 +31,27 @@ class Notification extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    // ── CREATE NOTIFICATION ──
+    public static function send(
+        int $userId,
+        string $title,
+        string $message,
+        string $type,
+        string $color = 'blue',
+        ?int $referenceId = null,
+        ?string $referenceType = null
+    ): self {
+        return self::create([
+            'user_id'        => $userId,
+            'title'          => $title,
+            'message'        => $message,
+            'type'           => $type,
+            'color'          => $color,
+            'is_read'        => false,
+            'reference_id'   => $referenceId,
+            'reference_type' => $referenceType,
+        ]);
     }
 }

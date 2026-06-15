@@ -215,7 +215,7 @@ export default function UserManagement() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const NAVITEMS = [
@@ -599,7 +599,7 @@ export default function UserManagement() {
                                   title="Edit User">
                                   <i className="fas fa-edit"></i>
                                 </button>
-                                <button onClick={() => toggleStatus(u)}
+                                {/* <button onClick={() => toggleStatus(u)}
                                   style={{
                                     background: u.status === "active" ? "#FFF3E0" : "#E8F5E9",
                                     color: u.status === "active" ? "#E65100" : "#1B5E20",
@@ -608,7 +608,7 @@ export default function UserManagement() {
                                   }}
                                   title={u.status === "active" ? "Deactivate" : "Activate"}>
                                   <i className={`fas ${u.status === "active" ? "fa-ban" : "fa-check"}`}></i>
-                                </button>
+                                </button> */}
                                 <button onClick={() => { setDeleteUser(u); setDeleteModal(true); }}
                                   style={{
                                     background: "#FFEBEE", color: "#C62828", border: "none",
@@ -845,7 +845,7 @@ export default function UserManagement() {
               <button onClick={() => setUserModal(false)}
                 style={{
                   padding: "0.5rem 1.1rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "#fff",
+                  border: "1.5px solid #D4DDD4", background: "red",
                   cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>

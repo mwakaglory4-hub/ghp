@@ -61,7 +61,7 @@ export default function CoordinatorDashboard() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const stats = {
@@ -110,7 +110,7 @@ export default function CoordinatorDashboard() {
   );
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", fontFamily: "'DM Sans',sans-serif", background: "#F3F6F3" }}>
+    <div style={{ display: "flex", minHeight: "100vh", width: "100%", fontFamily: "'DM Sans',sans-serif", background: "#F3F6F3", boxSizing: "border-box" }}>
 
       {/* SIDEBAR */}
       <div style={{
@@ -154,7 +154,12 @@ export default function CoordinatorDashboard() {
             </div>
             {section.items.map(item => (
               <div key={item.label}
-                onClick={() => { setActiveNav(item.label); navigate(item.path); }}
+                onClick={() => {
+                  setActiveNav(item.label);
+                  if (item.label !== "My Profile") {
+                    navigate(item.path);
+                  }
+                }}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.6rem 1.2rem",
                   color: activeNav === item.label ? "#FFAB76" : "rgba(255,255,255,0.6)",
@@ -200,15 +205,15 @@ export default function CoordinatorDashboard() {
         </div>
       </div>
 
-      {/* MAIN */}
-      <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
+      {/* MAIN CONTENT AREA */}
+      <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column", width: "calc(100% - 240px)", boxSizing: "border-box" }}>
         <div style={{
           background: "#fff", borderBottom: "1px solid #E0E8E0", padding: "0 1.6rem",
           height: 58, display: "flex", alignItems: "center", justifyContent: "space-between",
-          position: "sticky", top: 0, zIndex: 50
+          position: "sticky", top: 0, zIndex: 50, width: "100%", boxSizing: "border-box"
         }}>
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
-            Coordinator Dashboard
+            {activeNav === "My Profile" ? "My Profile" : "Coordinator Dashboard"}
           </div>
           <div style={{
             display: "flex", alignItems: "center", gap: 7, background: "#F3F6F3",
@@ -225,265 +230,337 @@ export default function CoordinatorDashboard() {
           </div>
         </div>
 
-        <div style={{ padding: "1.5rem" }}>
+        <div style={{ padding: "1.5rem", width: "100%", boxSizing: "border-box" }}>
 
-          {/* Welcome Banner */}
-          <div style={{
-            background: "linear-gradient(135deg,#BF360C,#E65100,#FF8A65)",
-            borderRadius: 14, padding: "1.3rem 1.5rem", marginBottom: "1.2rem",
-            position: "relative", overflow: "hidden"
-          }}>
-            <div style={{
-              position: "absolute", top: -30, right: -30, width: 150, height: 150,
-              borderRadius: "50%", background: "rgba(255,255,255,0.06)"
-            }} />
-            <div style={{ position: "relative", zIndex: 1 }}>
-              <div style={{ color: "rgba(255,255,255,0.75)", fontSize: "0.8rem", marginBottom: 4 }}>
-                Welcome back,
+          {/* CHAGUA KATI YA PROFILE AU DASHBOARD KULINGANA NA SIDEBAR CLICK */}
+          {activeNav === "My Profile" ? (
+            
+            /* VIEW YA PROFILE YA COORDINDATOR */
+            <div style={{ maxWidth: 650, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #E0E8E0", boxShadow: "0 4px 20px rgba(0,0,0,0.02)", overflow: "hidden" }}>
+              <div style={{ background: "linear-gradient(135deg, #0D3B1F, #1B5E20)", padding: "2rem", textAlign: "center", color: "#fff", position: "relative" }}>
+                <div style={{ width: 80, height: 80, borderRadius: "50%", background: "#E65100", border: "4px solid #fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 700, margin: "0 auto 0.8rem", boxShadow: "0 4px 10px rgba(0,0,0,0.15)" }}>
+                  {user.name?.charAt(0) || "C"}
+                </div>
+                <h3 style={{ margin: 0, fontFamily: "'Playfair Display',serif", fontSize: "1.4rem" }}>{user.name || "Project Coordinator"}</h3>
+                <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#FFAB76", fontWeight: 600, textTransform: "uppercase" }}>System Coordinator</p>
               </div>
+              <div style={{ padding: "1.5rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.2rem", marginBottom: "1.5rem" }}>
+                  <div style={{ background: "#F9FBF9", padding: "0.8rem 1rem", borderRadius: 10, border: "1px solid #EAF0EA" }}>
+                    <label style={{ fontSize: "0.68rem", color: "#6B8070", display: "block", textTransform: "uppercase", fontWeight: 600, marginBottom: 3 }}>Full Name</label>
+                    <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "#0D1F0F" }}>{user.name || "N/A"}</span>
+                  </div>
+                  <div style={{ background: "#F9FBF9", padding: "0.8rem 1rem", borderRadius: 10, border: "1px solid #EAF0EA" }}>
+                    <label style={{ fontSize: "0.68rem", color: "#6B8070", display: "block", textTransform: "uppercase", fontWeight: 600, marginBottom: 3 }}>Email Address</label>
+                    <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "#0D1F0F" }}>{user.email || "N/A"}</span>
+                  </div>
+                  <div style={{ background: "#F9FBF9", padding: "0.8rem 1rem", borderRadius: 10, border: "1px solid #EAF0EA" }}>
+                    <label style={{ fontSize: "0.68rem", color: "#6B8070", display: "block", textTransform: "uppercase", fontWeight: 600, marginBottom: 3 }}>Assigned Role</label>
+                    <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#1B5E20" }}>PROJECT COORDINATOR</span>
+                  </div>
+                  <div style={{ background: "#F9FBF9", padding: "0.8rem 1rem", borderRadius: 10, border: "1px solid #EAF0EA" }}>
+                    <label style={{ fontSize: "0.68rem", color: "#6B8070", display: "block", textTransform: "uppercase", fontWeight: 600, marginBottom: 3 }}>Account Created</label>
+                    <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>{user.created_at?.substring(0, 10) || "Active"}</span>
+                  </div>
+                </div>
+                <button onClick={() => setActiveNav("Dashboard")} style={{ background: "#F3F6F3", color: "#0D3B1F", border: "none", width: "100%", padding: "0.65rem", borderRadius: 8, fontSize: "0.82rem", fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans',sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  <i className="fas fa-arrow-left"></i> Back to Dashboard
+                </button>
+              </div>
+            </div>
+
+          ) : (
+
+            /* VIEW YA DASHBOARD YA KAWAIDA */
+            <>
+              {/* Welcome Banner */}
               <div style={{
-                color: "#fff", fontFamily: "'Playfair Display',serif",
-                fontSize: "1.3rem", fontWeight: 700, marginBottom: 8
+                background: "linear-gradient(135deg,#BF360C,#E65100,#FF8A65)",
+                borderRadius: 14, padding: "1.5rem", marginBottom: "1.5rem",
+                position: "relative", overflow: "hidden", width: "100%", boxSizing: "border-box"
               }}>
-                {user.name} 👋
+                <div style={{
+                  position: "absolute", top: -30, right: -30, width: 150, height: 150,
+                  borderRadius: "50%", background: "rgba(255,255,255,0.06)"
+                }} />
+                <div style={{ position: "relative", zIndex: 1 }}>
+                  <div style={{ color: "rgba(255,255,255,0.85)", fontSize: "0.82rem", marginBottom: 4 }}>
+                    Welcome back,
+                  </div>
+                  <div style={{
+                    color: "#fff", fontFamily: "'Playfair Display',serif",
+                    fontSize: "1.4rem", fontWeight: 700, marginBottom: "1.2rem"
+                  }}>
+                    {user.name} 👋
+                  </div>
+                  
+                  {/* STATS ZILIZOWEKWA CENTER KWENYE KADI NYEUPE NZURI */}
+                  <div style={{ 
+                    display: "grid", 
+                    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", 
+                    gap: "0.8rem",
+                    justifyContent: "center",
+                    alignItems: "center"
+                  }}>
+                    {[
+                      { val: stats.ongoing, label: "Active Projects", icon: "fa-spinner", color: "#1B5E20", bg: "#E8F5E9" },
+                      { val: stats.overdue, label: "Overdue", icon: "fa-exclamation-triangle", color: "#C62828", bg: "#FFEBEE" },
+                      { val: stats.updates, label: "Updates Submitted", icon: "fa-history", color: "#E65100", bg: "#FFF3E0" },
+                      { val: unreadCount, label: "Unread Notifications", icon: "fa-bell", color: "#1565C0", bg: "#E3F2FD" },
+                    ].map(s => (
+                      <div key={s.label} style={{ 
+                        background: "rgba(255, 255, 255, 0.95)", 
+                        borderRadius: 10, 
+                        padding: "0.85rem 0.6rem", 
+                        display: "flex", 
+                        flexDirection: "column",
+                        alignItems: "center", 
+                        justifyContent: "center",
+                        textAlign: "center",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                        border: "1px solid rgba(255,255,255,0.5)"
+                      }}>
+                        <div style={{
+                          width: 30, height: 30, borderRadius: "50%", background: s.bg, color: s.color,
+                          display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.78rem", marginBottom: 6
+                        }}>
+                          <i className={`fas ${s.icon}`}></i>
+                        </div>
+                        <div style={{ color: "#0D1F0F", fontWeight: 800, fontSize: "1.25rem", lineHeight: 1.1, marginBottom: 2 }}>
+                          {s.val}
+                        </div>
+                        <div style={{ color: "#5F7463", fontSize: "0.7rem", fontWeight: 600 }}>
+                          {s.label}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                </div>
               </div>
-              <div style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap" }}>
+
+              {/* Stats za Chini */}
+              <div style={{
+                display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: "0.8rem", marginBottom: "1.2rem", width: "100%"
+              }}>
                 {[
-                  { val: stats.ongoing, label: "Active Projects", icon: "fa-spinner" },
-                  { val: stats.overdue, label: "Overdue", icon: "fa-exclamation-triangle" },
-                  { val: stats.updates, label: "Updates Submitted", icon: "fa-history" },
-                  { val: unreadCount, label: "Unread Notifications", icon: "fa-bell" },
+                  { icon: "fa-project-diagram", bg: "#FFF3E0", color: "#E65100", num: stats.total, label: "Total Projects" },
+                  { icon: "fa-spinner", bg: "#E8F5E9", color: "#1B5E20", num: stats.ongoing, label: "Ongoing" },
+                  { icon: "fa-check-circle", bg: "#F3E5F5", color: "#6A1B9A", num: stats.completed, label: "Completed" },
+                  { icon: "fa-exclamation-triangle", bg: "#FFEBEE", color: "#C62828", num: stats.overdue, label: "Overdue" },
+                  { icon: "fa-history", bg: "#E3F2FD", color: "#1565C0", num: stats.updates, label: "My Updates" },
                 ].map(s => (
-                  <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <i className={`fas ${s.icon}`} style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.8rem" }}></i>
+                  <div key={s.label} style={{
+                    background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
+                    border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
+                  }}>
+                    <div style={{
+                      width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
+                      display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem"
+                    }}>
+                      <i className={`fas ${s.icon}`}></i>
+                    </div>
                     <div>
-                      <div style={{ color: "#fff", fontWeight: 700, fontSize: "1rem", lineHeight: 1 }}>{s.val}</div>
-                      <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.65rem" }}>{s.label}</div>
+                      <div style={{
+                        fontFamily: "'Playfair Display',serif", fontSize: "1.2rem",
+                        fontWeight: 700, color: "#0D1F0F", lineHeight: 1
+                      }}>{s.num}</div>
+                      <div style={{ fontSize: "0.65rem", color: "#6B8070" }}>{s.label}</div>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
-          </div>
 
-          {/* Stats */}
-          <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))",
-            gap: "0.8rem", marginBottom: "1.2rem"
-          }}>
-            {[
-              { icon: "fa-project-diagram", bg: "#FFF3E0", color: "#E65100", num: stats.total, label: "Total Projects" },
-              { icon: "fa-spinner", bg: "#E8F5E9", color: "#1B5E20", num: stats.ongoing, label: "Ongoing" },
-              { icon: "fa-check-circle", bg: "#F3E5F5", color: "#6A1B9A", num: stats.completed, label: "Completed" },
-              { icon: "fa-exclamation-triangle", bg: "#FFEBEE", color: "#C62828", num: stats.overdue, label: "Overdue" },
-              { icon: "fa-history", bg: "#E3F2FD", color: "#1565C0", num: stats.updates, label: "My Updates" },
-            ].map(s => (
-              <div key={s.label} style={{
-                background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
-                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
-              }}>
+              {/* Overdue Alert */}
+              {stats.overdue > 0 && (
                 <div style={{
-                  width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
-                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem"
+                  background: "#FFEBEE", border: "1px solid #FFCDD2",
+                  borderLeft: "4px solid #C62828", borderRadius: 9, padding: "0.8rem 1rem",
+                  marginBottom: "1.2rem", display: "flex", justifyContent: "space-between",
+                  alignItems: "center", flexWrap: "wrap", gap: 8, width: "100%", boxSizing: "border-box"
                 }}>
-                  <i className={`fas ${s.icon}`}></i>
-                </div>
-                <div>
                   <div style={{
-                    fontFamily: "'Playfair Display',serif", fontSize: "1.2rem",
-                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1
-                  }}>{s.num}</div>
-                  <div style={{ fontSize: "0.65rem", color: "#6B8070" }}>{s.label}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Overdue Alert */}
-          {stats.overdue > 0 && (
-            <div style={{
-              background: "#FFEBEE", border: "1px solid #FFCDD2",
-              borderLeft: "4px solid #C62828", borderRadius: 9, padding: "0.8rem 1rem",
-              marginBottom: "1.2rem", display: "flex", justifyContent: "space-between",
-              alignItems: "center", flexWrap: "wrap", gap: 8
-            }}>
-              <div style={{
-                display: "flex", alignItems: "center", gap: 8,
-                fontSize: "0.82rem", color: "#C62828"
-              }}>
-                <i className="fas fa-exclamation-triangle"></i>
-                <span>You have <strong>{stats.overdue}</strong> overdue project{stats.overdue !== 1 ? "s" : ""} requiring immediate attention!</span>
-              </div>
-              <button onClick={() => navigate("/coordinator/projects")}
-                style={{
-                  background: "#C62828", color: "#fff", border: "none",
-                  padding: "0.38rem 0.9rem", borderRadius: 7, fontSize: "0.78rem",
-                  fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans',sans-serif"
-                }}>
-                View Now →
-              </button>
-            </div>
-          )}
-
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem" }}>
-
-            {/* Recent Projects */}
-            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
-              <div style={{
-                padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
-                display: "flex", justifyContent: "space-between", alignItems: "center"
-              }}>
-                <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "#0D1F0F" }}>
-                  <i className="fas fa-project-diagram" style={{ color: "#E65100", marginRight: 6 }}></i>
-                  My Projects
-                </span>
-                <span onClick={() => navigate("/coordinator/projects")}
-                  style={{ fontSize: "0.72rem", color: "#E65100", cursor: "pointer", fontWeight: 600 }}>
-                  View All →
-                </span>
-              </div>
-              <div style={{ padding: "0.5rem 0" }}>
-                {projects.length === 0 ? (
-                  <div style={{ textAlign: "center", padding: "2rem", color: "#6B8070", fontSize: "0.82rem" }}>
-                    No projects assigned yet.
-                  </div>
-                ) : projects.slice(0, 5).map(p => (
-                  <div key={p.id} style={{
-                    padding: "0.75rem 1.1rem",
-                    borderBottom: "1px solid #F3F6F3",
-                    display: "flex", alignItems: "center", gap: 10
+                    display: "flex", alignItems: "center", gap: 8,
+                    fontSize: "0.82rem", color: "#C62828"
                   }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{
-                        fontSize: "0.82rem", fontWeight: 600, color: "#0D1F0F",
-                        overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
+                    <i className="fas fa-exclamation-triangle"></i>
+                    <span>You have <strong>{stats.overdue}</strong> overdue project{stats.overdue !== 1 ? "s" : ""} requiring immediate attention!</span>
+                  </div>
+                  <button onClick={() => navigate("/coordinator/projects")}
+                    style={{
+                      background: "#C62828", color: "#fff", border: "none",
+                      padding: "0.38rem 0.9rem", borderRadius: 7, fontSize: "0.78rem",
+                      fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans',sans-serif"
+                    }}>
+                    View Now →
+                  </button>
+                </div>
+              )}
+
+              {/* MAIN GRID WORKSPACE */}
+              <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem", width: "100%" }}>
+
+                {/* Recent Projects */}
+                <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
+                  <div style={{
+                    padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
+                    display: "flex", justifyContent: "space-between", alignItems: "center"
+                  }}>
+                    <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "#0D1F0F" }}>
+                      <i className="fas fa-project-diagram" style={{ color: "#E65100", marginRight: 6 }}></i>
+                      My Projects
+                    </span>
+                    <span onClick={() => navigate("/coordinator/projects")}
+                      style={{ fontSize: "0.72rem", color: "#E65100", cursor: "pointer", fontWeight: 600 }}>
+                      View All →
+                    </span>
+                  </div>
+                  <div style={{ padding: "0.5rem 0" }}>
+                    {projects.length === 0 ? (
+                      <div style={{ textAlign: "center", padding: "2rem", color: "#6B8070", fontSize: "0.82rem" }}>
+                        No projects assigned yet.
+                      </div>
+                    ) : projects.slice(0, 5).map(p => (
+                      <div key={p.id} style={{
+                        padding: "0.75rem 1.1rem",
+                        borderBottom: "1px solid #F3F6F3",
+                        display: "flex", alignItems: "center", gap: 10
                       }}>
-                        {p.project_name}
-                      </div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-                        <Badge status={p.status} />
-                        <div style={{
-                          height: 4, background: "#E8EDE8", borderRadius: 2,
-                          overflow: "hidden", width: 60
-                        }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{
-                            height: "100%", width: `${p.progress || 0}%`,
-                            background: STATUS_COLOR[p.status]?.bar || "#4CAF50", borderRadius: 2
-                          }} />
-                        </div>
-                        <span style={{ fontSize: "0.68rem", color: "#6B8070" }}>{p.progress || 0}%</span>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 4 }}>
-                      {p.status !== "completed" && (
-                        <button onClick={() => navigate("/coordinator/update-progress")}
-                          style={{
-                            background: "#FFF3E0", color: "#E65100", border: "none",
-                            padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
-                            fontWeight: 600, cursor: "pointer"
+                            fontSize: "0.82rem", fontWeight: 600, color: "#0D1F0F",
+                            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
                           }}>
-                          Update
-                        </button>
+                            {p.project_name}
+                          </div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+                            <Badge status={p.status} />
+                            <div style={{
+                              height: 4, background: "#E8EDE8", borderRadius: 2,
+                              overflow: "hidden", width: 60
+                            }}>
+                              <div style={{
+                                height: "100%", width: `${p.progress || 0}%`,
+                                background: STATUS_COLOR[p.status]?.bar || "#4CAF50", borderRadius: 2
+                              }} />
+                            </div>
+                            <span style={{ fontSize: "0.68rem", color: "#6B8070" }}>{p.progress || 0}%</span>
+                          </div>
+                        </div>
+                        <div style={{ display: "flex", gap: 4 }}>
+                          {p.status !== "completed" && (
+                            <button onClick={() => navigate("/coordinator/update-progress")}
+                              style={{
+                                background: "#FFF3E0", color: "#E65100", border: "none",
+                                padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
+                                fontWeight: 600, cursor: "pointer"
+                              }}>
+                              Update
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Right Panel */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+
+                  {/* Quick Actions */}
+                  <div style={{
+                    background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0",
+                    padding: "1rem 1.1rem"
+                  }}>
+                    <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F", marginBottom: "0.8rem" }}>
+                      <i className="fas fa-bolt" style={{ color: "#E65100", marginRight: 6 }}></i>
+                      Quick Actions
+                    </div>
+                    {[
+                      { label: "Update Progress", icon: "fa-chart-line", path: "/coordinator/update-progress", bg: "#E65100" },
+                      { label: "View My Projects", icon: "fa-project-diagram", path: "/coordinator/projects", bg: "#1B5E20" },
+                      { label: "Progress History", icon: "fa-history", path: "/coordinator/progress-history", bg: "#1565C0" },
+                      { label: "Notifications", icon: "fa-bell", path: "/coordinator/notifications", bg: "#6A1B9A" },
+                    ].map(a => (
+                      <button key={a.label} onClick={() => navigate(a.path)}
+                        style={{
+                          display: "flex", alignItems: "center", gap: 8, width: "100%",
+                          padding: "0.6rem 0.8rem", background: "#F3F6F3", border: "none",
+                          borderRadius: 8, cursor: "pointer", fontSize: "0.8rem",
+                          color: "#0D1F0F", fontFamily: "'DM Sans',sans-serif",
+                          marginBottom: 6, textAlign: "left", fontWeight: 500
+                        }}>
+                        <div style={{
+                          width: 28, height: 28, background: a.bg, borderRadius: 7,
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          color: "#fff", fontSize: "0.75rem", flexShrink: 0
+                        }}>
+                          <i className={`fas ${a.icon}`}></i>
+                        </div>
+                        {a.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Recent Notifications */}
+                  <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
+                    <div style={{
+                      padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
+                      display: "flex", justifyContent: "space-between", alignItems: "center"
+                    }}>
+                      <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>
+                        <i className="fas fa-bell" style={{ color: "#E65100", marginRight: 6 }}></i>
+                        Notifications
+                      </span>
+                      {unreadCount > 0 && (
+                        <span style={{
+                          background: "#C62828", color: "#fff", fontSize: "0.62rem",
+                          fontWeight: 700, padding: "1px 6px", borderRadius: 8
+                        }}>{unreadCount} new</span>
                       )}
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Panel */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-
-              {/* Quick Actions */}
-              <div style={{
-                background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0",
-                padding: "1rem 1.1rem"
-              }}>
-                <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F", marginBottom: "0.8rem" }}>
-                  <i className="fas fa-bolt" style={{ color: "#E65100", marginRight: 6 }}></i>
-                  Quick Actions
-                </div>
-                {[
-                  { label: "Update Progress", icon: "fa-chart-line", path: "/coordinator/update-progress", bg: "#E65100" },
-                  { label: "View My Projects", icon: "fa-project-diagram", path: "/coordinator/projects", bg: "#1B5E20" },
-                  { label: "Progress History", icon: "fa-history", path: "/coordinator/progress-history", bg: "#1565C0" },
-                  { label: "Notifications", icon: "fa-bell", path: "/coordinator/notifications", bg: "#6A1B9A" },
-                ].map(a => (
-                  <button key={a.label} onClick={() => navigate(a.path)}
-                    style={{
-                      display: "flex", alignItems: "center", gap: 8, width: "100%",
-                      padding: "0.6rem 0.8rem", background: "#F3F6F3", border: "none",
-                      borderRadius: 8, cursor: "pointer", fontSize: "0.8rem",
-                      color: "#0D1F0F", fontFamily: "'DM Sans',sans-serif",
-                      marginBottom: 6, textAlign: "left", fontWeight: 500
-                    }}>
-                    <div style={{
-                      width: 28, height: 28, background: a.bg, borderRadius: 7,
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      color: "#fff", fontSize: "0.75rem", flexShrink: 0
-                    }}>
-                      <i className={`fas ${a.icon}`}></i>
-                    </div>
-                    {a.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Recent Notifications */}
-              <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
-                <div style={{
-                  padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
-                  display: "flex", justifyContent: "space-between", alignItems: "center"
-                }}>
-                  <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>
-                    <i className="fas fa-bell" style={{ color: "#E65100", marginRight: 6 }}></i>
-                    Notifications
-                  </span>
-                  {unreadCount > 0 && (
-                    <span style={{
-                      background: "#C62828", color: "#fff", fontSize: "0.62rem",
-                      fontWeight: 700, padding: "1px 6px", borderRadius: 8
-                    }}>{unreadCount} new</span>
-                  )}
-                </div>
-                <div>
-                  {notifications.slice(0, 4).map(n => (
-                    <div key={n.id} style={{
-                      padding: "0.65rem 1.1rem",
-                      borderBottom: "1px solid #F9F9F9",
-                      background: n.is_read ? "#fff" : "#FFF8F0",
-                      display: "flex", gap: 8
-                    }}>
-                      <div style={{
-                        width: 8, height: 8, borderRadius: "50%", flexShrink: 0, marginTop: 5,
-                        background: n.color === "red" ? "#C62828" : n.color === "yellow" ? "#E65100" :
-                          n.color === "green" ? "#1B5E20" : "#1565C0"
-                      }} />
-                      <div>
-                        <div style={{
-                          fontSize: "0.75rem", fontWeight: n.is_read ? 400 : 600,
-                          color: "#0D1F0F"
-                        }}>{n.title}</div>
-                        <div style={{ fontSize: "0.65rem", color: "#9E9E9E", marginTop: 1 }}>
-                          {n.created_at?.substring(0, 10) || "—"}
+                    <div>
+                      {notifications.slice(0, 4).map(n => (
+                        <div key={n.id} style={{
+                          padding: "0.65rem 1.1rem",
+                          borderBottom: "1px solid #F9F9F9",
+                          background: n.is_read ? "#fff" : "#FFF8F0",
+                          display: "flex", gap: 8
+                        }}>
+                          <div style={{
+                            width: 8, height: 8, borderRadius: "50%", flexShrink: 0, marginTop: 5,
+                            background: n.color === "red" ? "#C62828" : n.color === "yellow" ? "#E65100" :
+                              n.color === "green" ? "#1B5E20" : "#1565C0"
+                          }} />
+                          <div>
+                            <div style={{
+                              fontSize: "0.75rem", fontWeight: n.is_read ? 400 : 600,
+                              color: "#0D1F0F"
+                            }}>{n.title}</div>
+                            <div style={{ fontSize: "0.65rem", color: "#9E9E9E", marginTop: 1 }}>
+                              {n.created_at?.substring(0, 10) || "—"}
+                            </div>
+                          </div>
                         </div>
+                      ))}
+                      <div onClick={() => navigate("/coordinator/notifications")}
+                        style={{
+                          padding: "0.6rem 1.1rem", textAlign: "center",
+                          fontSize: "0.74rem", color: "#E65100", fontWeight: 600, cursor: "pointer"
+                        }}>
+                        View All →
                       </div>
                     </div>
-                  ))}
-                  <div onClick={() => navigate("/coordinator/notifications")}
-                    style={{
-                      padding: "0.6rem 1.1rem", textAlign: "center",
-                      fontSize: "0.74rem", color: "#E65100", fontWeight: 600, cursor: "pointer"
-                    }}>
-                    View All →
                   </div>
+
                 </div>
               </div>
-            </div>
-          </div>
+            </>
+          )}
+
         </div>
       </div>
-      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

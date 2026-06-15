@@ -11,17 +11,19 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
-// PUBLIC ROUTES (No Authentication Required)
+// PUBLIC ROUTES (No Authentication Required - For Home Portal)
 // ============================================================
 
 // Authentication
 Route::post('/auth/login', [AuthController::class, 'login']);
 
-// Public Projects (Citizens can view)
+// Public Projects & Stats (Citizens can view on Home Portal)
 Route::get('/projects/public', [ProjectController::class, 'publicIndex']);
+Route::get('/projects/stats/public', [ProjectController::class, 'publicStats']); // Imetolewa kwenye ulinzi na kubadilishwa jina kidogo isigongane
 
-// Public Feedback Submit (Citizens can submit)
-Route::post('/feedback', [FeedbackController::class, 'adduser']);
+// Public Feedback Submit (Citizens can submit from Home Portal)
+Route::post('/feedback/public', [FeedbackController::class, 'adduser']); // Imepewa jina la kipekee kuzuia mgongano
+
 
 // ============================================================
 // PROTECTED ROUTES (Authentication Required)
@@ -35,7 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
 
     // ── PROJECTS ──────────────────────────────────────
-    Route::get('/projects/stats',        [ProjectController::class, 'stats']);
+    Route::get('/projects/stats',        [ProjectController::class, 'stats']); // Hii ni stats za ndani (Admin/Staff)
     Route::apiResource('/projects',      ProjectController::class);
 
     // ── PROJECT UPDATES ──────────────────────────────
@@ -51,12 +53,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // ── FACILITIES ────────────────────────────────────
     Route::apiResource('/facilities', FacilityController::class);
 
-    // ── FEEDBACK ──────────────────────────────────────
-    Route::get('/feedback/stats',           [FeedbackController::class, 'stats']);
-    Route::put('/feedback/{id}/respond',    [FeedbackController::class, 'respond']);
-    Route::get('/feedback',                 [FeedbackController::class, 'index']);
-    Route::get('/feedback/{id}',            [FeedbackController::class, 'show']);
-    Route::delete('/feedback/{id}',         [FeedbackController::class, 'destroy']);
+    // ── FEEDBACK (Authenticated Users / Admins) ───────
+    Route::post('/feedback',             [FeedbackController::class, 'store']); // Hii ni ya ndani ya mfumo
+    Route::get('/feedback/stats',        [FeedbackController::class, 'stats']);
+    Route::put('/feedback/{id}/respond', [FeedbackController::class, 'respond']);
+    Route::get('/feedback',              [FeedbackController::class, 'index']);
+    Route::get('/feedback/{id}',         [FeedbackController::class, 'show']);
+    Route::delete('/feedback/{id}',      [FeedbackController::class, 'destroy']);
 
     // ── FACILITY NEEDS ────────────────────────────────
     Route::put('/facility-needs/{id}/respond', [FacilityNeedController::class, 'respond']);

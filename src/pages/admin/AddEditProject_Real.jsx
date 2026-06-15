@@ -63,18 +63,13 @@ export default function AddEditProject() {
   const fetchInitialData = async () => {
     setFetchLoading(true);
     try {
-      // Fetch facilities and coordinators in parallel
       const [facilitiesRes, usersRes] = await Promise.all([
         api.get("/facilities"),
         api.get("/users"),
       ]);
-      console.log("Facilities Data:", facilitiesRes.data);
-      console.log("Users Data (Raw):", usersRes.data);
-
       setFacilities(facilitiesRes.data.facilities || []);
       setCoordinators(Array.isArray(usersRes.data) ? usersRes.data : []);
 
-      // If edit mode, fetch project data
       if (isEdit) {
         const projectRes = await api.get(`/projects/${id}`);
         const p = projectRes.data.project;
@@ -124,7 +119,7 @@ export default function AddEditProject() {
 
   const handleSubmit = async () => {
     if (!validate()) return;
-    setLoading(true);
+    setLoading(true); // 🚀 FIXED: Imerekebishwa kutoka loading(true) kwenda setLoading(true)
     try {
       if (isEdit) {
         await api.put(`/projects/${id}`, form);
@@ -148,7 +143,7 @@ export default function AddEditProject() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const NAVITEMS = [
@@ -279,7 +274,7 @@ export default function AddEditProject() {
         </div>
       </div>
 
-      {/* MAIN */}
+      {/* MAIN CONTENT */}
       <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
 
         {/* Topnav */}
@@ -346,7 +341,7 @@ export default function AddEditProject() {
             </button>
           </div>
 
-          {/* SUCCESS */}
+          {/* SUCCESS MESSAGE */}
           {submitted && (
             <div style={{
               background: "linear-gradient(135deg,#0D3B1F,#1B5E20)", borderRadius: 14,
@@ -392,7 +387,7 @@ export default function AddEditProject() {
             </div>
           )}
 
-          {/* FORM */}
+          {/* FORM CARD */}
           {!submitted && (
             <div style={{ background: "#fff", borderRadius: 14, border: "1px solid #E0E8E0", overflow: "hidden" }}>
               <div style={{
@@ -636,16 +631,18 @@ export default function AddEditProject() {
 const inputStyle = (hasError) => ({
   width: "100%",
   padding: "0.62rem 0.9rem",
-  border: hasError ? "1.5px solid #C62828" : "1.5px solid #388E3C",
+  border: hasError ? "1.5px solid #C62828" : "1.5px solid #ccc", // FIXED: Imebadilishwa kuwa soft gray ili date icon isichanganye na border
   borderRadius: 8,
   fontSize: "0.83rem",
   fontFamily: "'DM Sans',sans-serif",
   outline: "none",
   transition: "border-color 0.2s",
   boxSizing: "border-box",
-  color: "#ffffff",         // Rangi ya herufi ndani ya input iwe nyeupe
-  background: "#0D3B1F"     // Background ya input iwe kijani giza ili maandishi yaoneke
+  color: "#0D1F0F",
+  background: "#ffffff",
+  minHeight: "40px" // FIXED: Inahakikisha date fields zina nafasi ya kutosha kuonyesha icon ya kalenda vizuri
 });
+
 const SectionDivider = ({ icon, label }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "1.5rem 0 1rem" }}>
     <div style={{ flex: 1, height: 1, background: "#E8EDE8" }} />
@@ -664,15 +661,14 @@ const FormGroup = ({ label, required, optional, error, children }) => (
     <label style={{
       fontSize: "0.76rem",
       fontWeight: 600,
-      color: "#ffffff", // Rangi imebadilishwa kuwa nyeupe
+      color: "#3A4F3C",
       display: "block"
     }}>
       {label}
-      {required && <span style={{ color: "#FF8A80" }}> *</span>}
-      {optional && <span style={{ color: "#BDBDBD", fontWeight: 400 }}> (Optional)</span>}
+      {required && <span style={{ color: "#C62828" }}> *</span>}
+      {optional && <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>}
     </label>
     {children}
-    {error && <span style={{ fontSize: "0.7rem", color: "#FF8A80" }}>{error}</span>}
+    {error && <span style={{ fontSize: "0.7 r em", color: "#C62828" }}>{error}</span>}
   </div>
 );
-

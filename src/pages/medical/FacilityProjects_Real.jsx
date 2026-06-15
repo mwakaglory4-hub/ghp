@@ -9,11 +9,23 @@ const STATUS_COLOR = {
   overdue: { bg: "#FFEBEE", color: "#B71C1C", bar: "#EF5350" },
 };
 
+// 1. FUNCTION YA KUBADILISHA BUDGET KUWA M AU B
 function fmt(n) {
-  if (!n) return "TSh 0";
-  if (n >= 1e9) return `TSh ${(n / 1e9).toFixed(1)}B`;
-  if (n >= 1e6) return `TSh ${(n / 1e6).toFixed(0)}M`;
-  return `TSh ${n.toLocaleString()}`;
+  if (n === undefined || n === null || typeof n === 'object') return "TSh 0";
+  const num = parseFloat(n);
+  if (isNaN(num)) return "TSh 0";
+  if (num >= 1e9) return `TSh ${(num / 1e9).toFixed(1)}B`;
+  if (num >= 1e6) return `TSh ${(num / 1e6).toFixed(0)}M`;
+  return `TSh ${num.toLocaleString()}`;
+}
+
+// 2. FUNCTION YA KUSAFISHA TAREHE ILI KUONDOA 00000
+function formatDate(dateStr) {
+  if (!dateStr) return "—";
+  if (dateStr.includes("T")) {
+    return dateStr.split("T")[0]; // Inachukua YYYY-MM-DD pekee
+  }
+  return dateStr;
 }
 
 function Badge({ status }) {
@@ -60,7 +72,7 @@ export default function FacilityProjects() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const totalBudget = projects.reduce((a, p) => a + parseFloat(p.budget || 0), 0);
@@ -124,7 +136,7 @@ export default function FacilityProjects() {
           borderRadius: 6, fontSize: "0.65rem", color: "#CE93D8", fontWeight: 600,
           letterSpacing: "0.06em", textTransform: "uppercase", textAlign: "center"
         }}>
-          🩺 Medical Officer
+          配 Medical Officer
         </div>
         {NAVITEMS.map(section => (
           <div key={section.section}>
@@ -182,7 +194,7 @@ export default function FacilityProjects() {
         </div>
       </div>
 
-      {/* MAIN */}
+      {/* MAIN CONTENT AREA */}
       <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
 
         {/* Topnav */}
@@ -209,7 +221,8 @@ export default function FacilityProjects() {
           </div>
         </div>
 
-        <div style={{ padding: "1.5rem" }}>
+        {/* WRAPPER YA MAUDHUI ILI YAWE CENTERED */}
+        <div style={{ padding: "1.5rem", maxWidth: "1050px", width: "100%", margin: "0 auto" }}>
 
           <div style={{ marginBottom: "1.2rem" }}>
             <h2 style={{
@@ -269,10 +282,13 @@ export default function FacilityProjects() {
             </div>
           )}
 
-          {/* Stats */}
+          {/* Stats Containers — ZIMEWEKWA CENTERED HAPA */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))",
-            gap: "0.8rem", marginBottom: "1.2rem"
+            display: "grid", 
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", // Auto-fit inabalance vyema kuliko auto-fill
+            justifyContent: "center", 
+            gap: "0.8rem", 
+            marginBottom: "1.2rem"
           }}>
             {[
               { icon: "fa-project-diagram", bg: "#F3E5F5", color: "#6A1B9A", num: stats.total, label: "Total Projects" },
@@ -282,7 +298,8 @@ export default function FacilityProjects() {
             ].map(s => (
               <div key={s.label} style={{
                 background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
-                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
+                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem",
+                minWidth: "160px"
               }}>
                 <div style={{
                   width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
@@ -327,108 +344,114 @@ export default function FacilityProjects() {
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              {projects.map(p => (
-                <div key={p.id} style={{
-                  background: "#fff", borderRadius: 12,
-                  border: "1px solid #E0E8E0", overflow: "hidden"
-                }}>
-                  <div style={{
-                    padding: "1rem 1.2rem", borderBottom: "1px solid #F0F4F0",
-                    display: "flex", justifyContent: "space-between",
-                    alignItems: "flex-start", gap: 8
+              {projects.map(p => {
+                const budgetAmount = parseFloat(p.budget || 0);
+                const spentAmount = parseFloat(p.budget_record?.spent_amount || p.spent_amount || 0);
+                const remainingAmount = budgetAmount - spentAmount;
+
+                return (
+                  <div key={p.id} style={{
+                    background: "#fff", borderRadius: 12,
+                    border: "1px solid #E0E8E0", overflow: "hidden"
                   }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
-                        <Badge status={p.status} />
-                        <span style={{
-                          background: "#F3F6F3", color: "#3A4F3C",
-                          fontSize: "0.68rem", padding: "2px 7px", borderRadius: 6
-                        }}>
-                          {p.project_type}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: "0.92rem", fontWeight: 600, color: "#0D1F0F" }}>
-                        {p.project_name}
-                      </div>
-                    </div>
-                    <button onClick={() => { setSelectedProject(p); setDetailModal(true); }}
-                      style={{
-                        background: "#F3E5F5", color: "#6A1B9A", border: "none",
-                        padding: "0.38rem 0.9rem", borderRadius: 7, fontSize: "0.78rem",
-                        fontWeight: 600, cursor: "pointer",
-                        display: "flex", alignItems: "center", gap: 5,
-                        fontFamily: "'DM Sans',sans-serif", whiteSpace: "nowrap"
-                      }}>
-                      <i className="fas fa-eye"></i> View
-                    </button>
-                  </div>
-                  <div style={{ padding: "1rem 1.2rem" }}>
                     <div style={{
-                      display: "grid", gridTemplateColumns: "repeat(3,1fr)",
-                      gap: "0.8rem", marginBottom: "1rem"
+                      padding: "1rem 1.2rem", borderBottom: "1px solid #F0F4F0",
+                      display: "flex", justifyContent: "space-between",
+                      alignItems: "flex-start", gap: 8
                     }}>
-                      {[
-                        { label: "Coordinator", val: p.coordinator?.name || "Not Assigned" },
-                        { label: "Start Date", val: p.start_date },
-                        { label: "End Date", val: p.end_date },
-                      ].map(item => (
-                        <div key={item.label} style={{
-                          background: "#F3F6F3",
-                          borderRadius: 8, padding: "0.6rem 0.8rem"
-                        }}>
-                          <div style={{ fontSize: "0.65rem", color: "#6B8070", marginBottom: 2 }}>
-                            {item.label}
-                          </div>
-                          <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#0D1F0F" }}>
-                            {item.val}
-                          </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 5 }}>
+                          <Badge status={p.status} />
+                          <span style={{
+                            background: "#F3F6F3", color: "#3A4F3C",
+                            fontSize: "0.68rem", padding: "2px 7px", borderRadius: 6
+                          }}>
+                            {p.project_type}
+                          </span>
                         </div>
-                      ))}
+                        <div style={{ fontSize: "0.92rem", fontWeight: 600, color: "#0D1F0F" }}>
+                          {p.project_name}
+                        </div>
+                      </div>
+                      <button onClick={() => { setSelectedProject(p); setDetailModal(true); }}
+                        style={{
+                          background: "#F3E5F5", color: "#6A1B9A", border: "none",
+                          padding: "0.38rem 0.9rem", borderRadius: 7, fontSize: "0.78rem",
+                          fontWeight: 600, cursor: "pointer",
+                          display: "flex", alignItems: "center", gap: 5,
+                          fontFamily: "'DM Sans',sans-serif", whiteSpace: "nowrap"
+                        }}>
+                        <i className="fas fa-eye"></i> View
+                      </button>
                     </div>
-
-                    {/* Progress */}
-                    <div style={{ marginBottom: "0.8rem" }}>
+                    <div style={{ padding: "1rem 1.2rem" }}>
                       <div style={{
-                        display: "flex", justifyContent: "space-between",
-                        fontSize: "0.75rem", marginBottom: 5, fontWeight: 500
+                        display: "grid", gridTemplateColumns: "repeat(3,1fr)",
+                        gap: "0.8rem", marginBottom: "1rem"
                       }}>
-                        <span>Progress</span>
-                        <span style={{
-                          color: STATUS_COLOR[p.status]?.color || "#1B5E20",
-                          fontWeight: 700
-                        }}>{p.progress || 0}%</span>
+                        {[
+                          { label: "Coordinator", val: p.coordinator?.name || "Not Assigned" },
+                          { label: "Start Date", val: formatDate(p.start_date) },
+                          { label: "End Date", val: formatDate(p.end_date) },
+                        ].map(item => (
+                          <div key={item.label} style={{
+                            background: "#F3F6F3",
+                            borderRadius: 8, padding: "0.6rem 0.8rem"
+                          }}>
+                            <div style={{ fontSize: "0.65rem", color: "#6B8070", marginBottom: 2 }}>
+                              {item.label}
+                            </div>
+                            <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "#0D1F0F" }}>
+                              {item.val}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div style={{ height: 7, background: "#E8EDE8", borderRadius: 4, overflow: "hidden" }}>
-                        <div style={{
-                          height: "100%", width: `${p.progress || 0}%`,
-                          background: STATUS_COLOR[p.status]?.bar || "#4CAF50", borderRadius: 4
-                        }} />
-                      </div>
-                    </div>
 
-                    {/* Budget */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "0.8rem" }}>
-                      {[
-                        { label: "Budget", val: fmt(p.budget), color: "#0D1F0F" },
-                        { label: "Spent", val: fmt(p.budget_record?.spent_amount || 0), color: "#E65100" },
-                        { label: "Remaining", val: fmt(parseFloat(p.budget || 0) - parseFloat(p.budget_record?.spent_amount || 0)), color: "#1B5E20" },
-                      ].map(b => (
-                        <div key={b.label} style={{
-                          background: "#F3F6F3",
-                          borderRadius: 8, padding: "0.6rem 0.8rem"
+                      {/* Progress */}
+                      <div style={{ marginBottom: "0.8rem" }}>
+                        <div style={{
+                          display: "flex", justifyContent: "space-between",
+                          fontSize: "0.75rem", marginBottom: 5, fontWeight: 500
                         }}>
-                          <div style={{ fontSize: "0.65rem", color: "#6B8070", marginBottom: 2 }}>
-                            {b.label}
-                          </div>
-                          <div style={{ fontSize: "0.82rem", fontWeight: 700, color: b.color }}>
-                            {b.val}
-                          </div>
+                          <span>Progress</span>
+                          <span style={{
+                            color: STATUS_COLOR[p.status]?.color || "#1B5E20",
+                            fontWeight: 700
+                          }}>{p.progress || 0}%</span>
                         </div>
-                      ))}
+                        <div style={{ height: 7, background: "#E8EDE8", borderRadius: 4, overflow: "hidden" }}>
+                          <div style={{
+                            height: "100%", width: `${p.progress || 0}%`,
+                            background: STATUS_COLOR[p.status]?.bar || "#4CAF50", borderRadius: 4
+                          }} />
+                        </div>
+                      </div>
+
+                      {/* Budget Info */}
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "0.8rem" }}>
+                        {[
+                          { label: "Budget", val: fmt(budgetAmount), color: "#0D1F0F" },
+                          { label: "Spent", val: fmt(spentAmount), color: "#E65100" },
+                          { label: "Remaining", val: fmt(remainingAmount), color: "#1B5E20" },
+                        ].map(b => (
+                          <div key={b.label} style={{
+                            background: "#F3F6F3",
+                            borderRadius: 8, padding: "0.6rem 0.8rem"
+                          }}>
+                            <div style={{ fontSize: "0.65rem", color: "#6B8070", marginBottom: 2 }}>
+                              {b.label}
+                            </div>
+                            <div style={{ fontSize: "0.82rem", fontWeight: 700, color: b.color }}>
+                              {b.val}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -495,9 +518,9 @@ export default function FacilityProjects() {
                 {[
                   { label: "Type", val: selectedProject.project_type },
                   { label: "Coordinator", val: selectedProject.coordinator?.name || "Not Assigned" },
-                  { label: "Start Date", val: selectedProject.start_date },
-                  { label: "End Date", val: selectedProject.end_date },
-                  { label: "Budget", val: fmt(selectedProject.budget) },
+                  { label: "Start Date", val: formatDate(selectedProject.start_date) },
+                  { label: "End Date", val: formatDate(selectedProject.end_date) },
+                  { label: "Budget", val: fmt(parseFloat(selectedProject.budget || 0)) },
                   { label: "Funding Source", val: selectedProject.funding_source || "—" },
                 ].map(item => (
                   <div key={item.label} style={{

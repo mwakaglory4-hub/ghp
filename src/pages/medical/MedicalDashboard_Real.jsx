@@ -22,21 +22,37 @@ const STATUS_NEED = {
   rejected: { bg: "#FFEBEE", color: "#C62828", label: "Rejected" },
 };
 
+// Function ya kubadilisha budget kuwa elfu, milioni au bilioni
 function fmt(n) {
-  if (!n) return "TSh 0";
-  if (n >= 1e9) return `TSh ${(n / 1e9).toFixed(1)}B`;
-  if (n >= 1e6) return `TSh ${(n / 1e6).toFixed(0)}M`;
-  return `TSh ${n.toLocaleString()}`;
+  if (n === undefined || n === null || typeof n === 'object') return "TSh 0";
+  const num = parseFloat(n);
+  if (isNaN(num) || num <= 0) return "TSh 0";
+  if (num >= 1e9) return `TSh ${(num / 1e9).toFixed(1)}B`;
+  if (num >= 1e6) return `TSh ${(num / 1e6).toFixed(0)}M`;
+  return `TSh ${num.toLocaleString()}`;
+}
+
+// Function ya kusafisha tarehe zisionekane kama 0000 au kucrash string ya kwanza
+function formatDate(dateStr) {
+  if (!dateStr || dateStr.startsWith("0000")) return "No Date";
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return "No Date";
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  } catch (e) {
+    return "No Date";
+  }
 }
 
 function Badge({ status }) {
-  const s = STATUS_COLOR[status] || STATUS_COLOR.planned;
+  const cleanStatus = status ? status.toLowerCase() : "planned";
+  const s = STATUS_COLOR[cleanStatus] || STATUS_COLOR.planned;
   return (
     <span style={{
       background: s.bg, color: s.color, fontSize: "0.62rem",
       fontWeight: 700, padding: "2px 8px", borderRadius: 12,
       textTransform: "uppercase"
-    }}>{status}</span>
+    }}>{status || "PLANNED"}</span>
   );
 }
 
@@ -49,23 +65,40 @@ export default function MedicalDashboard() {
   const [loading, setLoading] = useState(true);
   const [activeNav, setActiveNav] = useState("Dashboard");
 
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  let user = {};
+  try {
+    user = JSON.parse(localStorage.getItem("user") || "{}");
+  } catch (e) {
+    console.error("Error parsing user object from localStorage", e);
+  }
 
-  useEffect(() => { fetchDashboardData(); }, []);
+  useEffect(() => { 
+    fetchDashboardData(); 
+  }, []);
 
   const fetchDashboardData = async () => {
     setLoading(true);
     try {
-      const [projectsRes, needsRes, notifsRes, facilityRes] = await Promise.all([
+      const [projectsRes, needsRes, notifsRes, facilityRes] = await Promise.allSettled([
         api.get("/projects"),
         api.get("/facility-needs"),
         api.get("/notifications"),
-        user.facility_id ? api.get(`/facilities/${user.facility_id}`) : Promise.resolve(null),
+        user.facility_id ? api.get(`/facilities/${user.facility_id}`) : Promise.resolve({ data: { facility: null } }),
       ]);
-      setProjects(projectsRes.data.projects || []);
-      setNeeds(needsRes.data.needs || []);
-      setNotifications(notifsRes.data.notifications || []);
-      if (facilityRes) setFacility(facilityRes.data.facility || null);
+
+      if (projectsRes.status === "fulfilled") {
+        setProjects(projectsRes.value.data?.projects || []);
+      }
+      if (needsRes.status === "fulfilled") {
+        setNeeds(needsRes.value.data?.needs || []);
+      }
+      if (notifsRes.status === "fulfilled") {
+        setNotifications(notifsRes.value.data?.notifications || []);
+      }
+      if (facilityRes.status === "fulfilled") {
+        setFacility(facilityRes.value.data?.facility || null);
+      }
+
     } catch (err) {
       console.error("Error fetching dashboard data:", err);
     } finally {
@@ -77,22 +110,32 @@ export default function MedicalDashboard() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
+
+  const safeProjects = Array.isArray(projects) ? projects : [];
+  const safeNeeds = Array.isArray(needs) ? needs : [];
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
 
   const stats = {
-    projects: projects.length,
-    ongoing: projects.filter(p => p.status === "ongoing").length,
-    completed: projects.filter(p => p.status === "completed").length,
-    needs: needs.length,
-    pending: needs.filter(n => n.status === "received").length,
-    approved: needs.filter(n => n.status === "approved").length,
+    projects: safeProjects.length,
+    ongoing: safeProjects.filter(p => p && p.status === "ongoing").length,
+    completed: safeProjects.filter(p => p && p.status === "completed").length,
+    needs: safeNeeds.length,
+    pending: safeNeeds.filter(n => n && n.status === "received").length,
+    approved: safeNeeds.filter(n => n && n.status === "approved").length,
   };
 
-  const unreadCount = notifications.filter(n => !n.is_read).length;
-  const totalBudget = projects.reduce((a, p) => a + parseFloat(p.budget || 0), 0);
-  const avgProgress = projects.length
-    ? Math.round(projects.reduce((a, p) => a + (p.progress || 0), 0) / projects.length) : 0;
+  const unreadCount = safeNotifications.filter(n => n && !n.is_read).length;
+  
+  const totalBudget = safeProjects.reduce((a, p) => {
+    const b = p && p.budget ? parseFloat(p.budget) : 0;
+    return a + (isNaN(b) ? 0 : b);
+  }, 0);
+
+  const avgProgress = safeProjects.length
+    ? Math.round(safeProjects.reduce((a, p) => a + (p && p.progress ? parseInt(p.progress, 10) : 0), 0) / safeProjects.length) 
+    : 0;
 
   const NAVITEMS = [
     { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", path: "/medical/dashboard" }] },
@@ -161,8 +204,9 @@ export default function MedicalDashboard() {
           borderRadius: 6, fontSize: "0.65rem", color: "#CE93D8", fontWeight: 600,
           letterSpacing: "0.06em", textTransform: "uppercase", textAlign: "center"
         }}>
-          🩺 Medical Officer
+          Status: Active
         </div>
+        
         {NAVITEMS.map(section => (
           <div key={section.section}>
             <div style={{
@@ -173,7 +217,10 @@ export default function MedicalDashboard() {
             </div>
             {section.items.map(item => (
               <div key={item.label}
-                onClick={() => { setActiveNav(item.label); navigate(item.path); }}
+                onClick={() => { 
+                  setActiveNav(item.label); 
+                  navigate(item.path); 
+                }}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.6rem 1.2rem",
                   color: activeNav === item.label ? "#CE93D8" : "rgba(255,255,255,0.6)",
@@ -193,6 +240,8 @@ export default function MedicalDashboard() {
             ))}
           </div>
         ))}
+        
+        {/* LOGOUT BOX (Tofauti kabisa na Profile navigation link ili isichanganye) */}
         <div style={{ marginTop: "auto", padding: "1rem 1.2rem", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "0.7rem" }}>
             <div style={{
@@ -203,8 +252,8 @@ export default function MedicalDashboard() {
               {user.name?.charAt(0) || "M"}
             </div>
             <div>
-              <div style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 600 }}>{user.name}</div>
-              <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.62rem" }}>{user.email}</div>
+              <div style={{ color: "#fff", fontSize: "0.78rem", fontWeight: 600 }}>{user.name || "User"}</div>
+              <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.62rem" }}>{user.email || ""}</div>
             </div>
           </div>
           <button onClick={handleLogout}
@@ -219,7 +268,7 @@ export default function MedicalDashboard() {
         </div>
       </div>
 
-      {/* MAIN */}
+      {/* MAIN CONTAINER */}
       <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
 
         {/* Topnav */}
@@ -242,11 +291,18 @@ export default function MedicalDashboard() {
             }}>
               {user.name?.charAt(0) || "M"}
             </div>
-            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>{user.name}</span>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>{user.name || "User"}</span>
           </div>
         </div>
 
-        <div style={{ padding: "1.5rem" }}>
+        {/* INNER WRAPPER FOR CENTERING CONTAINERS */}
+        <div style={{ 
+          padding: "1.5rem",
+          width: "100%",
+          maxWidth: "1200px",
+          margin: "0 auto",
+          boxSizing: "border-box"
+        }}>
 
           {/* Welcome Banner */}
           <div style={{
@@ -266,7 +322,7 @@ export default function MedicalDashboard() {
                 color: "#fff", fontFamily: "'Playfair Display',serif",
                 fontSize: "1.3rem", fontWeight: 700, marginBottom: 6
               }}>
-                {user.name} 👋
+                {user.name || "User"} 👋
               </div>
               {facility && (
                 <div style={{
@@ -280,7 +336,7 @@ export default function MedicalDashboard() {
                     {facility.facility_name}
                   </span>
                   <span style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.72rem" }}>
-                    — {facility.ward} Ward
+                    — {facility.ward || "N/A"} Ward
                   </span>
                 </div>
               )}
@@ -308,9 +364,9 @@ export default function MedicalDashboard() {
             </div>
           </div>
 
-          {/* Stats */}
+          {/* Stats Grid */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))",
+            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(180px,1fr))",
             gap: "0.8rem", marginBottom: "1.2rem"
           }}>
             {[
@@ -364,7 +420,7 @@ export default function MedicalDashboard() {
                       {facility.facility_name}
                     </div>
                     <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.72rem", marginTop: 2 }}>
-                      {facility.ward} Ward · {facility.facility_type?.replace("_", " ")}
+                      {facility.ward || "N/A"} Ward · {facility.facility_type?.replace("_", " ") || ""}
                       {facility.phone && ` · ${facility.phone}`}
                     </div>
                   </div>
@@ -391,12 +447,13 @@ export default function MedicalDashboard() {
             </div>
           )}
 
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem" }}>
+          {/* Core Split Sections */}
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem", alignItems: "start" }}>
 
-            {/* Projects List */}
+            {/* Left Column (Projects & Needs) */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
 
-              {/* Recent Projects */}
+              {/* Facility Projects Card */}
               <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
                 <div style={{
                   padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
@@ -412,12 +469,12 @@ export default function MedicalDashboard() {
                   </span>
                 </div>
                 <div>
-                  {projects.length === 0 ? (
+                  {safeProjects.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "2rem", color: "#6B8070", fontSize: "0.82rem" }}>
                       No projects found for your facility.
                     </div>
-                  ) : projects.slice(0, 4).map(p => (
-                    <div key={p.id} style={{
+                  ) : safeProjects.slice(0, 4).map(p => (
+                    <div key={p.id || Math.random()} style={{
                       padding: "0.8rem 1.1rem",
                       borderBottom: "1px solid #F3F6F3",
                       display: "flex", alignItems: "center", gap: 10
@@ -425,13 +482,13 @@ export default function MedicalDashboard() {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 5 }}>
                           <Badge status={p.status} />
-                          <span style={{ fontSize: "0.68rem", color: "#9E9E9E" }}>{p.project_type}</span>
+                          <span style={{ fontSize: "0.68rem", color: "#9E9E9E" }}>{p.project_type || ""}</span>
                         </div>
                         <div style={{
                           fontSize: "0.82rem", fontWeight: 600, color: "#0D1F0F",
                           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
                         }}>
-                          {p.project_name}
+                          {p.project_name || "Unnamed Project"}
                         </div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 5 }}>
                           <div style={{
@@ -440,7 +497,7 @@ export default function MedicalDashboard() {
                           }}>
                             <div style={{
                               height: "100%", width: `${p.progress || 0}%`,
-                              background: STATUS_COLOR[p.status]?.bar || "#4CAF50", borderRadius: 2
+                              background: STATUS_COLOR[p.status?.toLowerCase()]?.bar || "#4CAF50", borderRadius: 2
                             }} />
                           </div>
                           <span style={{
@@ -449,13 +506,15 @@ export default function MedicalDashboard() {
                           }}>{p.progress || 0}%</span>
                         </div>
                       </div>
-                      <div style={{ flexShrink: 0 }}>
+                      <div style={{ flexShrink: 0, textAlign: "right" }}>
                         <div style={{
                           fontSize: "0.75rem", fontWeight: 600,
                           color: "#6A1B9A"
-                        }}>{fmt(p.budget)}</div>
+                        }}>
+                          {fmt(p.budget)}
+                        </div>
                         <div style={{ fontSize: "0.65rem", color: "#9E9E9E", marginTop: 2 }}>
-                          Ends: {p.end_date}
+                          Ends: {formatDate(p.end_date)}
                         </div>
                       </div>
                     </div>
@@ -463,7 +522,7 @@ export default function MedicalDashboard() {
                 </div>
               </div>
 
-              {/* Recent Needs */}
+              {/* Submitted Needs Card */}
               <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
                 <div style={{
                   padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
@@ -479,7 +538,7 @@ export default function MedicalDashboard() {
                   </span>
                 </div>
                 <div>
-                  {needs.length === 0 ? (
+                  {safeNeeds.length === 0 ? (
                     <div style={{ textAlign: "center", padding: "2rem", color: "#6B8070", fontSize: "0.82rem" }}>
                       No needs submitted yet.
                       <div style={{ marginTop: "0.7rem" }}>
@@ -493,8 +552,8 @@ export default function MedicalDashboard() {
                         </button>
                       </div>
                     </div>
-                  ) : needs.slice(0, 3).map(n => (
-                    <div key={n.id} style={{
+                  ) : safeNeeds.slice(0, 3).map(n => (
+                    <div key={n.id || Math.random()} style={{
                       padding: "0.75rem 1.1rem",
                       borderBottom: "1px solid #F3F6F3",
                       display: "flex", justifyContent: "space-between",
@@ -505,10 +564,10 @@ export default function MedicalDashboard() {
                           fontSize: "0.82rem", fontWeight: 600, color: "#0D1F0F",
                           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"
                         }}>
-                          {n.need_title}
+                          {n.need_title || "Untitled Need"}
                         </div>
                         <div style={{ fontSize: "0.68rem", color: "#9E9E9E", marginTop: 2 }}>
-                          {n.created_at?.substring(0, 10) || "—"}
+                          {formatDate(n.created_at)}
                         </div>
                       </div>
                       <div style={{
@@ -516,18 +575,18 @@ export default function MedicalDashboard() {
                         alignItems: "flex-end", gap: 3, flexShrink: 0
                       }}>
                         <span style={{
-                          background: PRIORITY_CONFIG[n.priority]?.bg,
-                          color: PRIORITY_CONFIG[n.priority]?.color,
+                          background: PRIORITY_CONFIG[n.priority?.toLowerCase()]?.bg || "#eee",
+                          color: PRIORITY_CONFIG[n.priority?.toLowerCase()]?.color || "#333",
                           fontSize: "0.62rem", fontWeight: 700, padding: "1px 6px", borderRadius: 8
                         }}>
-                          {PRIORITY_CONFIG[n.priority]?.label}
+                          {PRIORITY_CONFIG[n.priority?.toLowerCase()]?.label || n.priority}
                         </span>
                         <span style={{
-                          background: STATUS_NEED[n.status]?.bg,
-                          color: STATUS_NEED[n.status]?.color,
+                          background: STATUS_NEED[n.status?.toLowerCase()]?.bg || "#eee",
+                          color: STATUS_NEED[n.status?.toLowerCase()]?.color || "#333",
                           fontSize: "0.62rem", fontWeight: 600, padding: "1px 6px", borderRadius: 8
                         }}>
-                          {STATUS_NEED[n.status]?.label}
+                          {STATUS_NEED[n.status?.toLowerCase()]?.label || n.status}
                         </span>
                       </div>
                     </div>
@@ -536,7 +595,7 @@ export default function MedicalDashboard() {
               </div>
             </div>
 
-            {/* Right Panel */}
+            {/* Right Column (Actions & Notifs) */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
 
               {/* Quick Actions */}
@@ -589,13 +648,17 @@ export default function MedicalDashboard() {
                       background: "#C62828", color: "#fff", fontSize: "0.62rem",
                       fontWeight: 700, padding: "1px 6px", borderRadius: 8
                     }}>
-                      {unreadCount} new
+                      {unreadCount} New
                     </span>
                   )}
                 </div>
                 <div>
-                  {notifications.slice(0, 4).map(n => (
-                    <div key={n.id} style={{
+                  {safeNotifications.length === 0 ? (
+                    <div style={{ textAlign: "center", padding: "1.5rem", color: "#6B8070", fontSize: "0.8rem" }}>
+                      No notifications.
+                    </div>
+                  ) : safeNotifications.slice(0, 4).map(n => (
+                    <div key={n.id || Math.random()} style={{
                       padding: "0.65rem 1.1rem",
                       borderBottom: "1px solid #F9F9F9",
                       background: n.is_read ? "#fff" : "#F5F0FF",
@@ -611,9 +674,11 @@ export default function MedicalDashboard() {
                         <div style={{
                           fontSize: "0.75rem",
                           fontWeight: n.is_read ? 400 : 600, color: "#0D1F0F"
-                        }}>{n.title}</div>
+                        }}>
+                          {n.title || ""}
+                        </div>
                         <div style={{ fontSize: "0.65rem", color: "#9E9E9E", marginTop: 1 }}>
-                          {n.created_at?.substring(0, 10) || "—"}
+                          {formatDate(n.created_at)}
                         </div>
                       </div>
                     </div>
@@ -621,17 +686,19 @@ export default function MedicalDashboard() {
                   <div onClick={() => navigate("/medical/notifications")}
                     style={{
                       padding: "0.6rem 1.1rem", textAlign: "center",
-                      fontSize: "0.74rem", color: "#6A1B9A", fontWeight: 600, cursor: "pointer"
+                      fontSize: "0.74rem", color: "#6A1B9A", fontWeight: 600, cursor: "pointer",
+                      borderTop: "1px solid #F0F4F0"
                     }}>
-                    View All →
+                    View All Notifications
                   </div>
                 </div>
               </div>
+
             </div>
           </div>
+
         </div>
       </div>
-      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

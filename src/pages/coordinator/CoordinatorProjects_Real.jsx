@@ -9,11 +9,27 @@ const STATUS_COLOR = {
   overdue: { bg: "#FFEBEE", color: "#B71C1C", bar: "#EF5350" },
 };
 
+function formatDate(dateStr) {
+  if (!dateStr) return "—";
+  if (typeof dateStr !== 'string') dateStr = String(dateStr);
+  if (dateStr.includes("T")) {
+    return dateStr.split("T")[0];
+  }
+  if (dateStr.includes(" ")) {
+    return dateStr.split(" ")[0];
+  }
+  return dateStr;
+}
+
 function fmt(n) {
-  if (!n) return "TSh 0";
-  if (n >= 1e9) return `TSh ${(n / 1e9).toFixed(1)}B`;
-  if (n >= 1e6) return `TSh ${(n / 1e6).toFixed(0)}M`;
-  return `TSh ${n.toLocaleString()}`;
+  if (n === undefined || n === null || typeof n === 'object') return "TSh 0";
+  
+  const num = parseFloat(n);
+  if (isNaN(num) || num <= 0) return "TSh 0";
+
+  if (num >= 1e9) return `TSh ${(num / 1e9).toFixed(1)}B`;
+  if (num >= 1e6) return `TSh ${(num / 1e6).toFixed(0)}M`;
+  return `TSh ${num.toLocaleString()}`;
 }
 
 function Badge({ status }) {
@@ -23,7 +39,7 @@ function Badge({ status }) {
       background: s.bg, color: s.color, fontSize: "0.62rem",
       fontWeight: 700, padding: "2px 8px", borderRadius: 12,
       textTransform: "uppercase", whiteSpace: "nowrap"
-    }}>{status}</span>
+    }}> {status} </span>
   );
 }
 
@@ -47,7 +63,8 @@ export default function CoordinatorProjects() {
       const params = {};
       if (statusF) params.status = statusF;
       const res = await api.get("/projects", { params });
-      setProjects(res.data.projects || []);
+      const data = res.data.projects || [];
+      setProjects(data);
     } catch (err) {
       console.error("Error fetching projects:", err);
     } finally {
@@ -59,7 +76,7 @@ export default function CoordinatorProjects() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const filtered = projects.filter(p =>
@@ -217,7 +234,7 @@ export default function CoordinatorProjects() {
           {/* Header */}
           <div style={{
             display: "flex", justifyContent: "space-between", alignItems: "center",
-            marginBottom: "1.2rem", flexWrap: "wrap", gap: "0.8rem"
+            marginBottom: "1.5rem", flexWrap: "wrap", gap: "0.8rem"
           }}>
             <div>
               <h2 style={{
@@ -239,10 +256,10 @@ export default function CoordinatorProjects() {
             </button>
           </div>
 
-          {/* Stats */}
+          {/* Stats - IMEREKEBISHWA KUWA CROWDED, CENTERED NA KUBWA ZAIDI */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))",
-            gap: "0.8rem", marginBottom: "1.2rem"
+            display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+            gap: "1rem", marginBottom: "1.5rem"
           }}>
             {[
               { icon: "fa-project-diagram", bg: "#FFF3E0", color: "#E65100", num: stats.total, label: "Total" },
@@ -252,21 +269,23 @@ export default function CoordinatorProjects() {
               { icon: "fa-calendar", bg: "#E3F2FD", color: "#1565C0", num: stats.planned, label: "Planned" },
             ].map(s => (
               <div key={s.label} style={{
-                background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
-                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
+                background: "#fff", borderRadius: 12, padding: "1.4rem 1rem",
+                border: "1px solid #E0E8E0", display: "flex", flexDirection: "column", 
+                alignItems: "center", justifyContent: "center", gap: "0.6rem", textAlign: "center",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.03)", transition: "transform 0.2s"
               }}>
                 <div style={{
-                  width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
-                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem"
+                  width: 42, height: 42, borderRadius: 10, background: s.bg, color: s.color,
+                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.05rem"
                 }}>
                   <i className={`fas ${s.icon}`}></i>
                 </div>
-                <div>
+                <div style={{ marginTop: "2px" }}>
                   <div style={{
-                    fontFamily: "'Playfair Display',serif", fontSize: "1.2rem",
-                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1
+                    fontFamily: "'Playfair Display',serif", fontSize: "1.5rem",
+                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1.1
                   }}>{s.num}</div>
-                  <div style={{ fontSize: "0.65rem", color: "#6B8070" }}>{s.label}</div>
+                  <div style={{ fontSize: "0.72rem", color: "#6B8070", fontWeight: 600, marginTop: "3px", textTransform: "uppercase", letterSpacing: "0.02em" }}>{s.label}</div>
                 </div>
               </div>
             ))}
@@ -308,7 +327,7 @@ export default function CoordinatorProjects() {
               style={{
                 padding: "0.55rem 0.9rem", border: "1.5px solid #D4DDD4", borderRadius: 8,
                 fontSize: "0.82rem", fontFamily: "'DM Sans',sans-serif", outline: "none",
-                background: "#fff", color: "#3A4F3C"
+                background: "#fff", color: "#0D1F0F"
               }}>
               <option value="">All Status</option>
               <option value="planned">Planned</option>
@@ -360,14 +379,8 @@ export default function CoordinatorProjects() {
                   </thead>
                   <tbody>
                     {filtered.length === 0 ? (
-                      <tr><td colSpan={11} style={{
-                        textAlign: "center",
-                        padding: "3rem", color: "#6B8070"
-                      }}>
-                        <i className="fas fa-search" style={{
-                          fontSize: "1.5rem",
-                          display: "block", marginBottom: "0.5rem", color: "#D4DDD4"
-                        }}></i>
+                      <tr><td colSpan={11} style={{ textAlign: "center", padding: "3rem", color: "#6B8070" }}>
+                        <i className="fas fa-search" style={{ fontSize: "1.5rem", display: "block", marginBottom: "0.5rem", color: "#D4DDD4" }}></i>
                         No projects found.
                       </td></tr>
                     ) : filtered.map((p, i) => (
@@ -375,87 +388,60 @@ export default function CoordinatorProjects() {
                         borderBottom: "1px solid #F3F6F3",
                         background: p.status === "overdue" ? "#FFFAFA" : "#fff"
                       }}>
-                        <td style={{
-                          padding: "0.75rem 0.9rem", color: "#6B8070",
-                          fontSize: "0.75rem"
-                        }}>{i + 1}</td>
-                        <td style={{
-                          padding: "0.75rem 0.9rem", fontWeight: 600,
-                          maxWidth: 180
-                        }}>{p.project_name}</td>
+                        <td style={{ padding: "0.75rem 0.9rem", color: "#6B8070", fontSize: "0.75rem" }}>{i + 1}</td>
+                        <td style={{ padding: "0.75rem 0.9rem", fontWeight: 600, color: "#0D1F0F", maxWidth: 180 }}>
+                          {p.project_name}
+                        </td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
                           <span style={{
-                            background: "#F3F6F3", color: "#3A4F3C",
+                            background: "#F3F6F3", color: "#0D1F0F", fontWeight: 500,
                             padding: "2px 7px", borderRadius: 6, fontSize: "0.72rem"
                           }}>
                             {p.project_type}
                           </span>
                         </td>
-                        <td style={{
-                          padding: "0.75rem 0.9rem", fontSize: "0.75rem",
-                          color: "#6B8070"
-                        }}>{p.facility?.facility_name || "—"}</td>
-                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.75rem" }}>{p.ward}</td>
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.75rem", color: "#0D1F0F", fontWeight: 500 }}>
+                          {p.facility?.facility_name || "—"}
+                        </td>
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.75rem", color: "#0D1F0F", fontWeight: 500 }}>
+                          {p.ward}
+                        </td>
                         <td style={{ padding: "0.75rem 0.9rem" }}><Badge status={p.status} /></td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                            <div style={{
-                              height: 5, background: "#E8EDE8", borderRadius: 3,
-                              overflow: "hidden", width: 60
-                            }}>
+                            <div style={{ height: 5, background: "#E8EDE8", borderRadius: 3, overflow: "hidden", width: 60 }}>
                               <div style={{
                                 height: "100%", width: `${p.progress || 0}%`,
                                 background: STATUS_COLOR[p.status]?.bar || "#4CAF50", borderRadius: 3
                               }} />
                             </div>
-                            <span style={{ fontSize: "0.72rem", color: "#6B8070" }}>
-                              {p.progress || 0}%
-                            </span>
+                            <span style={{ fontSize: "0.72rem", color: "#6B8070" }}>{p.progress || 0}%</span>
                           </div>
                         </td>
-                        <td style={{
-                          padding: "0.75rem 0.9rem", fontSize: "0.78rem",
-                          fontWeight: 600, whiteSpace: "nowrap"
-                        }}>{fmt(p.budget)}</td>
-                        <td style={{
-                          padding: "0.75rem 0.9rem", fontSize: "0.78rem",
-                          color: "#E65100", fontWeight: 600, whiteSpace: "nowrap"
-                        }}>
-                          {fmt(p.budget_record?.spent_amount || 0)}
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F", whiteSpace: "nowrap" }}>
+                          {fmt(p.budget?.allocated_amount)}
                         </td>
-                        <td style={{
-                          padding: "0.75rem 0.9rem", fontSize: "0.75rem",
-                          color: p.status === "overdue" ? "#C62828" : "#6B8070"
-                        }}>
-                          {p.end_date}
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.78rem", color: "#E65100", fontWeight: 600, whiteSpace: "nowrap" }}>
+                          {fmt(p.budget?.spent_amount)}
+                        </td>
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.75rem", color: p.status === "overdue" ? "#C62828" : "#0D1F0F", fontWeight: 500 }}>
+                          {formatDate(p.end_date)}
                         </td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
                           <div style={{ display: "flex", gap: 4 }}>
                             <button onClick={() => { setSelectedProject(p); setDetailModal(true); }}
-                              style={{
-                                background: "#E8F5E9", color: "#1B5E20", border: "none",
-                                padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
-                                fontWeight: 600, cursor: "pointer"
-                              }}>
+                              style={{ background: "#E8F5E9", color: "#1B5E20", border: "none", padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem", fontWeight: 600, cursor: "pointer" }}>
                               <i className="fas fa-eye"></i>
                             </button>
                             {p.status !== "completed" && (
                               <button onClick={() => navigate("/coordinator/update-progress")}
-                                style={{
-                                  background: "#FFF3E0", color: "#E65100", border: "none",
-                                  padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
-                                  fontWeight: 600, cursor: "pointer"
-                                }}>
+                                style={{ background: "#FFF3E0", color: "#E65100", border: "none", padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem", fontWeight: 600, cursor: "pointer" }}>
                                 <i className="fas fa-edit"></i>
                               </button>
                             )}
                             <button onClick={() => navigate("/coordinator/progress-history")}
-                              style={{
-                                background: "#E3F2FD", color: "#1565C0", border: "none",
-                                padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem",
-                                fontWeight: 600, cursor: "pointer"
-                              }}>
-                              <i className="fas fa-history"></i>
+                              style={{ background: "#E3F2FD", color: "#1565C0", border: "none", padding: "3px 8px", borderRadius: 5, fontSize: "0.68rem", fontWeight: 600, cursor: "pointer" }}>
+                                <i className="fas fa-history"></i>
                             </button>
                           </div>
                         </td>
@@ -472,89 +458,49 @@ export default function CoordinatorProjects() {
       {/* DETAIL MODAL */}
       {detailModal && selectedProject && (
         <div onClick={e => { if (e.target === e.currentTarget) setDetailModal(false); }}
-          style={{
-            position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200,
-            display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem"
-          }}>
-          <div style={{
-            background: "#fff", borderRadius: 16, width: "100%", maxWidth: 520,
-            maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.25)"
-          }}>
-            <div style={{
-              background: "linear-gradient(135deg,#0D3B1F,#1B5E20)",
-              padding: "1.3rem 1.4rem"
-            }}>
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}>
+          <div style={{ background: "#fff", borderRadius: 16, width: "100%", maxWidth: 520, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}>
+            <div style={{ background: "linear-gradient(135deg,#0D3B1F,#1B5E20)", padding: "1.3rem 1.4rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <Badge status={selectedProject.status} />
-                  <h3 style={{
-                    fontFamily: "'Playfair Display',serif", color: "#fff",
-                    fontSize: "1.05rem", margin: "0.4rem 0 0", lineHeight: 1.3
-                  }}>
+                  <h3 style={{ fontFamily: "'Playfair Display',serif", color: "#fff", fontSize: "1.05rem", margin: "0.4rem 0 0", lineHeight: 1.3 }}>
                     {selectedProject.project_name}
                   </h3>
                 </div>
                 <button onClick={() => setDetailModal(false)}
-                  style={{
-                    background: "rgba(255,255,255,0.15)", border: "none", color: "#fff",
-                    borderRadius: "50%", width: 30, height: 30, cursor: "pointer",
-                    fontSize: "1rem", display: "flex", alignItems: "center", justifyContent: "center"
-                  }}>×</button>
+                  style={{ background: "rgba(255,255,255,0.15)", border: "none", color: "#fff", borderRadius: "50%", width: 30, height: 30, cursor: "pointer", fontSize: "1rem", display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
               </div>
               <div style={{ marginTop: "0.9rem" }}>
-                <div style={{
-                  display: "flex", justifyContent: "space-between",
-                  fontSize: "0.72rem", color: "rgba(255,255,255,0.7)", marginBottom: 5
-                }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "rgba(255,255,255,0.7)", marginBottom: 5 }}>
                   <span>Progress</span>
                   <span style={{ color: "#F9A825", fontWeight: 700 }}>{selectedProject.progress || 0}%</span>
                 </div>
-                <div style={{
-                  height: 6, background: "rgba(255,255,255,0.15)",
-                  borderRadius: 3, overflow: "hidden"
-                }}>
-                  <div style={{
-                    height: "100%", width: `${selectedProject.progress || 0}%`,
-                    background: "linear-gradient(90deg,#F9A825,#FDD835)", borderRadius: 3
-                  }} />
+                <div style={{ height: 6, background: "rgba(255,255,255,0.15)", borderRadius: 3, overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${selectedProject.progress || 0}%`, background: "linear-gradient(90deg,#F9A825,#FDD835)", borderRadius: 3 }} />
                 </div>
               </div>
             </div>
             <div style={{ padding: "1.3rem 1.4rem" }}>
-              <div style={{
-                display: "grid", gridTemplateColumns: "1fr 1fr",
-                gap: "0.8rem", marginBottom: "1rem"
-              }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.8rem", marginBottom: "1rem" }}>
                 {[
                   { label: "Facility", val: selectedProject.facility?.facility_name || "—" },
                   { label: "Ward", val: `${selectedProject.ward} Ward` },
                   { label: "Type", val: selectedProject.project_type },
-                  { label: "Start Date", val: selectedProject.start_date },
-                  { label: "End Date", val: selectedProject.end_date },
-                  { label: "Budget", val: fmt(selectedProject.budget) },
+                  { label: "Start Date", val: formatDate(selectedProject.start_date) },
+                  { label: "End Date", val: formatDate(selectedProject.end_date) },
+                  { label: "Budget", val: fmt(selectedProject.budget?.allocated_amount) },
+                  { label: "Spent", val: fmt(selectedProject.budget?.spent_amount) },
                 ].map(item => (
-                  <div key={item.label} style={{
-                    background: "#F3F6F3",
-                    borderRadius: 9, padding: "0.65rem 0.9rem"
-                  }}>
-                    <div style={{ fontSize: "0.68rem", color: "#6B8070", marginBottom: 2 }}>
-                      {item.label}
-                    </div>
-                    <div style={{ fontSize: "0.83rem", fontWeight: 600, color: "#0D1F0F" }}>
-                      {item.val}
-                    </div>
+                  <div key={item.label} style={{ background: "#F3F6F3", borderRadius: 9, padding: "0.65rem 0.9rem" }}>
+                    <div style={{ fontSize: "0.68rem", color: "#6B8070", marginBottom: 2 }}>{item.label}</div>
+                    <div style={{ fontSize: "0.83rem", fontWeight: 600, color: "#0D1F0F" }}>{item.val}</div>
                   </div>
                 ))}
               </div>
               {selectedProject.description && (
-                <div style={{
-                  background: "#F3F6F3", borderRadius: 9,
-                  padding: "0.9rem", marginBottom: "1rem"
-                }}>
-                  <div style={{
-                    fontSize: "0.7rem", color: "#6B8070",
-                    marginBottom: 4, fontWeight: 600
-                  }}>Description</div>
+                <div style={{ background: "#F3F6F3", borderRadius: 9, padding: "0.9rem", marginBottom: "1rem" }}>
+                  <div style={{ fontSize: "0.7rem", color: "#6B8070", marginBottom: 4, fontWeight: 600 }}>Description</div>
                   <p style={{ fontSize: "0.82rem", color: "#3A4F3C", lineHeight: 1.55, margin: 0 }}>
                     {selectedProject.description}
                   </p>
@@ -562,12 +508,7 @@ export default function CoordinatorProjects() {
               )}
               {selectedProject.status !== "completed" && (
                 <button onClick={() => { setDetailModal(false); navigate("/coordinator/update-progress"); }}
-                  style={{
-                    width: "100%", background: "#E65100", color: "#fff", border: "none",
-                    padding: "0.7rem", borderRadius: 9, fontWeight: 600, fontSize: "0.88rem",
-                    cursor: "pointer", fontFamily: "'DM Sans',sans-serif",
-                    display: "flex", alignItems: "center", justifyContent: "center", gap: 6
-                  }}>
+                  style={{ width: "100%", background: "#E65100", color: "#fff", border: "none", padding: "0.7rem", borderRadius: 9, fontWeight: 600, fontSize: "0.88rem", cursor: "pointer", fontFamily: "'DM Sans',sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                   <i className="fas fa-chart-line"></i> Update Progress
                 </button>
               )}

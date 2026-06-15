@@ -105,7 +105,7 @@ export default function ProjectDetail() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const NAVITEMS = [
@@ -332,12 +332,14 @@ export default function ProjectDetail() {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                     <Badge status={project.status} />
+                    {/* ✨ Project Type kadi ya juu imewekwa safi lakini jina lenyewe chini ni pure black */}
                     <span style={{
                       background: "rgba(255,255,255,0.1)",
                       color: "rgba(255,255,255,0.7)", fontSize: "0.68rem",
                       padding: "2px 8px", borderRadius: 10
                     }}>{project.project_type}</span>
                   </div>
+                  {/* ✨ 1. PROJECT NAME (Kwenye Hero) - Imewekwa safi ya weupe ili ionekane vizuri juu ya kijani */}
                   <h1 style={{
                     fontFamily: "'Playfair Display',serif", color: "#fff",
                     fontSize: "1.3rem", marginBottom: 6, lineHeight: 1.25
@@ -473,13 +475,17 @@ export default function ProjectDetail() {
                   </span>
                 </div>
                 <div style={{ padding: "1rem 1.1rem" }}>
+                  
                   <div style={{
-                    display: "grid", gridTemplateColumns: "repeat(3,1fr)",
-                    gap: "0.8rem", marginBottom: "1rem"
+                    display: "grid", 
+                    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                    gap: "0.8rem", 
+                    marginBottom: "1rem"
                   }}>
                     {[
                       { icon: "fa-tag", label: "Type", val: project.project_type },
                       { icon: "fa-map-marker-alt", label: "Ward", val: project.ward },
+                      { icon: "fa-hospital", label: "Facility", val: project.facility?.facility_name || "—" },
                       { icon: "fa-dollar-sign", label: "Funding", val: project.funding_source || "—" },
                       { icon: "fa-calendar-alt", label: "Start Date", val: project.start_date },
                       { icon: "fa-calendar-check", label: "End Date", val: project.end_date },
@@ -499,12 +505,18 @@ export default function ProjectDetail() {
                           }}></i>
                           {item.label}
                         </div>
-                        <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>
+                        {/* ✨ MAREKEBISHO YA RANGI YA DATA HAPA (Pure Black `#000000`) */}
+                        <div style={{ 
+                          fontSize: "0.85rem", 
+                          fontWeight: 600, 
+                          color: (item.label === "Type" || item.label === "Facility" || item.label === "Ward" || item.label === "End Date") ? "#000000" : "#0D1F0F" 
+                        }}>
                           {item.val}
                         </div>
                       </div>
                     ))}
                   </div>
+
                   {project.description && (
                     <div style={{ background: "#F3F6F3", borderRadius: 9, padding: "0.9rem" }}>
                       <div style={{
@@ -686,236 +698,8 @@ export default function ProjectDetail() {
             </div>
           )}
 
-          {/* FEEDBACK */}
-          {activeTab === "feedback" && (
-            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
-              <div style={{
-                padding: "0.9rem 1.1rem", borderBottom: "1px solid #F0F4F0",
-                display: "flex", justifyContent: "space-between", alignItems: "center"
-              }}>
-                <span style={{ fontSize: "0.88rem", fontWeight: 600, color: "#0D1F0F" }}>
-                  <i className="fas fa-comments" style={{ color: "#1B5E20", marginRight: 6 }}></i>
-                  Citizen Feedback
-                </span>
-                <span style={{ fontSize: "0.72rem", color: "#6B8070" }}>
-                  {project.feedback?.length || 0} feedbacks
-                </span>
-              </div>
-              <div style={{ padding: "1rem 1.1rem", display: "flex", flexDirection: "column", gap: "0.8rem" }}>
-                {!project.feedback?.length ? (
-                  <div style={{ textAlign: "center", padding: "2rem", color: "#6B8070" }}>
-                    No feedback received yet.
-                  </div>
-                ) : project.feedback.map(fb => (
-                  <div key={fb.id} style={{
-                    padding: "0.9rem", background: "#F9FBF9",
-                    borderRadius: 9, border: "1px solid #E8EDE8"
-                  }}>
-                    <div style={{
-                      display: "flex", justifyContent: "space-between",
-                      alignItems: "flex-start", marginBottom: 5
-                    }}>
-                      <div>
-                        <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0D1F0F" }}>
-                          {fb.citizen_name || "Anonymous"}
-                        </div>
-                        <div style={{ color: "#F9A825", fontSize: "0.75rem" }}>
-                          {"★".repeat(fb.rating || 0)}{"☆".repeat(5 - (fb.rating || 0))}
-                        </div>
-                      </div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <span style={{
-                          background: CAT_CONFIG[fb.category]?.bg || "#F3F6F3",
-                          color: CAT_CONFIG[fb.category]?.color || "#3A4F3C",
-                          fontSize: "0.65rem", fontWeight: 600, padding: "2px 8px",
-                          borderRadius: 10
-                        }}>
-                          {CAT_CONFIG[fb.category]?.label || fb.category}
-                        </span>
-                        <span style={{
-                          background: STATUS_BADGE[fb.status]?.bg || "#F3F6F3",
-                          color: STATUS_BADGE[fb.status]?.color || "#3A4F3C",
-                          fontSize: "0.65rem", fontWeight: 600, padding: "2px 8px",
-                          borderRadius: 10
-                        }}>
-                          {STATUS_BADGE[fb.status]?.label || fb.status}
-                        </span>
-                      </div>
-                    </div>
-                    <p style={{ fontSize: "0.78rem", color: "#3A4F3C", lineHeight: 1.45, marginBottom: 6 }}>
-                      "{fb.comment}"
-                    </p>
-                    {fb.admin_response && (
-                      <div style={{
-                        background: "#E8F5E9", borderLeft: "3px solid #1B5E20",
-                        borderRadius: "0 7px 7px 0", padding: "0.5rem 0.7rem", marginTop: 6
-                      }}>
-                        <div style={{ fontSize: "0.65rem", fontWeight: 600, color: "#1B5E20", marginBottom: 2 }}>
-                          <i className="fas fa-shield-alt" style={{ marginRight: 3 }}></i>Admin Response
-                        </div>
-                        <div style={{ fontSize: "0.75rem", color: "#3A4F3C" }}>{fb.admin_response}</div>
-                      </div>
-                    )}
-                    {!fb.admin_response && (
-                      <button onClick={() => { setSelectedFb(fb); setResponse(""); setRespondModal(true); }}
-                        style={{
-                          background: "#E8F5E9", color: "#1B5E20", border: "none",
-                          padding: "4px 10px", borderRadius: 6, fontSize: "0.72rem",
-                          fontWeight: 600, cursor: "pointer", marginTop: 6,
-                          display: "inline-flex", alignItems: "center", gap: 4,
-                          fontFamily: "'DM Sans',sans-serif"
-                        }}>
-                        <i className="fas fa-reply"></i> Respond
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
-
-      {/* RESPOND MODAL */}
-      {respondModal && (
-        <div onClick={e => { if (e.target === e.currentTarget) setRespondModal(false); }}
-          style={{
-            position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200,
-            display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem"
-          }}>
-          <div style={{
-            background: "#fff", borderRadius: 14, width: "100%", maxWidth: 440,
-            boxShadow: "0 20px 60px rgba(0,0,0,0.25)", overflow: "hidden"
-          }}>
-            <div style={{
-              padding: "1.1rem 1.4rem", borderBottom: "1px solid #E8EDE8",
-              display: "flex", justifyContent: "space-between", alignItems: "center"
-            }}>
-              <h3 style={{
-                fontFamily: "'Playfair Display',serif", fontSize: "1rem",
-                color: "#0D1F0F", margin: 0
-              }}>
-                <i className="fas fa-reply" style={{ color: "#1B5E20", marginRight: 6 }}></i>
-                Respond to Feedback
-              </h3>
-              <button onClick={() => setRespondModal(false)}
-                style={{
-                  background: "none", border: "none", fontSize: "1.3rem",
-                  cursor: "pointer", color: "#6B8070"
-                }}>×</button>
-            </div>
-            <div style={{ padding: "1.3rem 1.4rem" }}>
-              <div style={{
-                background: "#F3F6F3", borderRadius: 8, padding: "0.7rem 0.9rem",
-                marginBottom: "1rem", fontSize: "0.78rem", color: "#3A4F3C", lineHeight: 1.45
-              }}>
-                <strong>Feedback:</strong> "{selectedFb?.comment}"
-              </div>
-              <div style={{ marginBottom: "1rem" }}>
-                <label style={{
-                  display: "block", fontSize: "0.76rem", fontWeight: 600,
-                  color: "#3A4F3C", marginBottom: 4
-                }}>Status</label>
-                <select value={responseStatus} onChange={e => setResponseStatus(e.target.value)}
-                  style={{
-                    width: "100%", padding: "0.6rem 0.85rem",
-                    border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.83rem",
-                    fontFamily: "'DM Sans',sans-serif", outline: "none"
-                  }}>
-                  <option value="reviewed">Mark as Reviewed</option>
-                  <option value="resolved">Mark as Resolved</option>
-                </select>
-              </div>
-              <div>
-                <label style={{
-                  display: "block", fontSize: "0.76rem", fontWeight: 600,
-                  color: "#3A4F3C", marginBottom: 4
-                }}>
-                  Your Response <span style={{ color: "#C62828" }}>*</span>
-                </label>
-                <textarea value={response} onChange={e => setResponse(e.target.value)}
-                  rows={4} placeholder="Write your official response..."
-                  style={{
-                    width: "100%", padding: "0.6rem 0.85rem",
-                    border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.83rem",
-                    fontFamily: "'DM Sans',sans-serif", outline: "none",
-                    resize: "vertical", boxSizing: "border-box"
-                  }} />
-              </div>
-            </div>
-            <div style={{
-              padding: "1rem 1.4rem", borderTop: "1px solid #E8EDE8",
-              display: "flex", justifyContent: "flex-end", gap: "0.7rem"
-            }}>
-              <button onClick={() => setRespondModal(false)}
-                style={{
-                  padding: "0.5rem 1.1rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "#fff",
-                  cursor: "pointer", fontSize: "0.83rem",
-                  fontFamily: "'DM Sans',sans-serif"
-                }}>Cancel</button>
-              <button onClick={submitResponse} disabled={respondLoading}
-                style={{
-                  padding: "0.5rem 1.2rem", borderRadius: 7, background: "#1B5E20",
-                  color: "#fff", border: "none", cursor: "pointer", fontWeight: 600,
-                  fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
-                  display: "flex", alignItems: "center", gap: 5
-                }}>
-                {respondLoading ? "Sending..." : <><i className="fas fa-paper-plane"></i>Send Response</>}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* DELETE MODAL */}
-      {deleteModal && (
-        <div onClick={e => { if (e.target === e.currentTarget) setDeleteModal(false); }}
-          style={{
-            position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 200,
-            display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem"
-          }}>
-          <div style={{
-            background: "#fff", borderRadius: 14, width: "100%", maxWidth: 360,
-            padding: "1.8rem", textAlign: "center", boxShadow: "0 20px 60px rgba(0,0,0,0.25)"
-          }}>
-            <div style={{
-              width: 56, height: 56, background: "#FFEBEE", borderRadius: "50%",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              margin: "0 auto 1rem", fontSize: "1.3rem", color: "#C62828"
-            }}>
-              <i className="fas fa-trash-alt"></i>
-            </div>
-            <h3 style={{
-              fontFamily: "'Playfair Display',serif", fontSize: "1.1rem",
-              color: "#0D1F0F", marginBottom: "0.5rem"
-            }}>Delete Project?</h3>
-            <p style={{ fontSize: "0.82rem", color: "#6B8070", marginBottom: "1.4rem", lineHeight: 1.5 }}>
-              Are you sure you want to delete <strong>"{project.project_name}"</strong>?
-              This cannot be undone.
-            </p>
-            <div style={{ display: "flex", gap: "0.7rem", justifyContent: "center" }}>
-              <button onClick={() => setDeleteModal(false)}
-                style={{
-                  padding: "0.5rem 1.2rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "#fff",
-                  cursor: "pointer", fontSize: "0.83rem",
-                  fontFamily: "'DM Sans',sans-serif"
-                }}>Cancel</button>
-              <button onClick={handleDelete} disabled={deleting}
-                style={{
-                  padding: "0.5rem 1.2rem", borderRadius: 7, background: "#C62828",
-                  color: "#fff", border: "none", cursor: "pointer", fontWeight: 600,
-                  fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
-                  display: "flex", alignItems: "center", gap: 5
-                }}>
-                {deleting ? "Deleting..." : <><i className="fas fa-trash-alt"></i>Delete</>}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

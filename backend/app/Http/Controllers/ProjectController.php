@@ -70,20 +70,22 @@ class ProjectController extends Controller
     }
 
     // ── GET PUBLIC PROJECTS (No Auth — Citizen) ──
+    // ✨ IMEREKEBISHWA: Kuondoa mgongano wa object kwenye budget
     public function publicIndex(Request $request)
     {
-        $query = HealthProject::with(['facility', 'budget'])
+        $query = HealthProject::with(['facility', 'coordinator'])
             ->select(
                 'id',
                 'project_name',
                 'project_type',
                 'facility_id',
+                'coordinator_id',
                 'ward',
                 'description',
                 'funding_source',
                 'start_date',
                 'end_date',
-                'budget',
+                'budget', // Namba kutoka kwenye health_projects table
                 'progress',
                 'status'
             );
@@ -148,7 +150,6 @@ class ProjectController extends Controller
             'progress'       => 'nullable|integer|min:0|max:100',
         ]);
 
-        // Create project
         $project = HealthProject::create([
             'project_name'   => $request->project_name,
             'project_type'   => $request->project_type,
@@ -165,14 +166,12 @@ class ProjectController extends Controller
             'created_by'     => $request->user()->id,
         ]);
 
-        // Create budget record
         Budget::create([
             'project_id'       => $project->id,
             'allocated_amount' => $request->budget,
             'spent_amount'     => 0,
         ]);
 
-        // Notify coordinator if assigned
         if ($request->coordinator_id) {
             Notification::send(
                 $request->coordinator_id,
@@ -229,7 +228,6 @@ class ProjectController extends Controller
             'coordinator_id',
         ]));
 
-        // Update budget if budget changed
         if ($request->has('budget')) {
             $budget = $project->budget;
             if ($budget) {
@@ -243,7 +241,6 @@ class ProjectController extends Controller
             }
         }
 
-        // Notify new coordinator if changed
         if ($request->coordinator_id && $request->coordinator_id !== $oldCoordinatorId) {
             Notification::send(
                 $request->coordinator_id,
@@ -275,17 +272,33 @@ class ProjectController extends Controller
         ], 200);
     }
 
+    // ── GET PUBLIC STATS ──
+    public function publicStats()
+    {
+        $projects = HealthProject::all();
+
+        return response()->json([
+            'success' => true,
+            'stats'   => [
+                'total'        => $projects->count(),
+                'planned'      => $projects->where('status', 'planned')->count(),
+                'ongoing'      => $projects->where('status', 'ongoing')->count(),
+                'completed'    => $projects->where('status', 'completed')->count(),
+                'overdue'      => $projects->where('status', 'overdue')->count(),
+                'total_budget' => $projects->sum('budget'),
+            ],
+        ], 200);
+    }
+
     // ── GET DASHBOARD STATS ──
     public function stats(Request $request)
     {
         $query = HealthProject::query();
 
-        // If coordinator — only their projects
         if ($request->user()->role === 'coordinator') {
             $query->where('coordinator_id', $request->user()->id);
         }
 
-        // If medical officer — only facility projects
         if ($request->user()->role === 'medical_officer') {
             $query->where('facility_id', $request->user()->facility_id);
         }

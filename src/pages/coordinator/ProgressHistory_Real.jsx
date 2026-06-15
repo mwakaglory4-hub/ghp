@@ -2,11 +2,25 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 
+// 1. FUNCTION YA KUBADILISHA BUDGET KUWA ELFU, MILIONI (M) AU BILIONI (B)
 function fmt(n) {
   if (!n) return "TSh 0";
   if (n >= 1e9) return `TSh ${(n / 1e9).toFixed(1)}B`;
   if (n >= 1e6) return `TSh ${(n / 1e6).toFixed(0)}M`;
   return `TSh ${n.toLocaleString()}`;
+}
+
+// 2. FUNCTION YA KUSAFISHA TAREHE ILI KUONDOA MAVROO NA 00:00:00 NYINGI
+function formatDate(dateStr) {
+  if (!dateStr || dateStr === "—") return dateStr || "—";
+  if (typeof dateStr !== 'string') dateStr = String(dateStr);
+  if (dateStr.includes("T")) {
+    return dateStr.split("T")[0];
+  }
+  if (dateStr.includes(" ")) {
+    return dateStr.split(" ")[0];
+  }
+  return dateStr;
 }
 
 export default function ProgressHistory() {
@@ -52,7 +66,7 @@ export default function ProgressHistory() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const NAVITEMS = [
@@ -230,33 +244,41 @@ export default function ProgressHistory() {
             </div>
           </div>
 
-          {/* Stats */}
+          {/* Stats - IMEREKEBISHWA KUKAA KATIKATI KABISA SASA */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))",
+            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(185px,1fr))",
             gap: "0.8rem", marginBottom: "1.2rem"
           }}>
             {[
               { icon: "fa-history", bg: "#FFF3E0", color: "#E65100", num: stats.total, label: "Total Updates" },
               { icon: "fa-project-diagram", bg: "#E8F5E9", color: "#1B5E20", num: stats.projects, label: "Projects Updated" },
               { icon: "fa-exclamation-triangle", bg: "#FFEBEE", color: "#C62828", num: stats.challenges, label: "With Challenges" },
-              { icon: "fa-calendar", bg: "#E3F2FD", color: "#1565C0", num: stats.lastUpdate, label: "Last Update" },
+              { icon: "fa-calendar", bg: "#E3F2FD", color: "#1565C0", num: formatDate(stats.lastUpdate), label: "Last Update" },
             ].map(s => (
               <div key={s.label} style={{
-                background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
-                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
+                background: "#fff", borderRadius: 12, padding: "1.3rem 1rem",
+                border: "1px solid #E0E8E0", display: "flex", flexDirection: "column",
+                alignItems: "center", justifyContent: "center", gap: "0.6rem"
               }}>
+                {/* Icon wrapper */}
                 <div style={{
-                  width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
-                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem"
+                  width: 44, height: 44, borderRadius: 10, background: s.bg, color: s.color,
+                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.1rem"
                 }}>
                   <i className={`fas ${s.icon}`}></i>
                 </div>
-                <div>
+                
+                {/* Texts wrapper - Imewekwa flex na alignItems ili kila kitu kikae center */}
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
                   <div style={{
-                    fontFamily: "'Playfair Display',serif", fontSize: "1rem",
-                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1
-                  }}>{s.num}</div>
-                  <div style={{ fontSize: "0.65rem", color: "#6B8070" }}>{s.label}</div>
+                    fontFamily: "'Playfair Display',serif", fontSize: "1.3rem",
+                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1.2, marginBottom: 3
+                  }}>
+                    {s.num}
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "#6B8070", fontWeight: 500 }}>
+                    {s.label}
+                  </div>
                 </div>
               </div>
             ))}
@@ -334,7 +356,7 @@ export default function ProgressHistory() {
                           </div>
                           <div style={{ fontSize: "0.68rem", color: "#9E9E9E" }}>
                             <i className="fas fa-calendar" style={{ marginRight: 3 }}></i>
-                            {u.update_date}
+                            {formatDate(u.update_date)}
                           </div>
                         </div>
                         <span style={{

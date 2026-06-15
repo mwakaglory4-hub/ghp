@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 
 export default function LoginPage() {
@@ -93,7 +93,7 @@ export default function LoginPage() {
             }}>Health Projects Transparency Portal</div>
           </div>
         </div>
-        <a href="/" style={{
+        <Link to="/" style={{
           color: "rgba(255,255,255,0.65)", fontSize: "0.8rem",
           textDecoration: "none", display: "flex", alignItems: "center", gap: 6,
           padding: "0.4rem 0.9rem", borderRadius: 7,
@@ -101,23 +101,20 @@ export default function LoginPage() {
         }}>
           <i className="fas fa-arrow-left" style={{ fontSize: "0.72rem" }}></i>
           Back to Portal
-        </a>
+        </Link>
       </div>
 
-      {/* Main content */}
       <div style={{
         flex: 1, display: "flex", alignItems: "center",
         justifyContent: "center", padding: "1rem 1.5rem", position: "relative", zIndex: 1
       }}>
         <div style={{ width: "100%", maxWidth: 420 }}>
 
-          {/* Card */}
           <div style={{
             background: "#fff", borderRadius: 18, overflow: "hidden",
             boxShadow: "0 24px 80px rgba(0,0,0,0.3)"
           }}>
 
-            {/* Card header */}
             <div style={{
               background: "linear-gradient(135deg, #0D3B1F, #1B5E20)",
               padding: "2rem 2rem 1.8rem", textAlign: "center",
@@ -145,7 +142,6 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Card body */}
             <div style={{ padding: "2rem" }}>
 
               {/* Error message */}
@@ -287,25 +283,26 @@ export default function LoginPage() {
                 </button>
               </form>
             </div>
-          </div>
+          </div >
 
           {/* Footer note */}
-          <p style={{
+          < p style={{
             textAlign: "center", color: "rgba(255,255,255,0.4)",
             fontSize: "0.72rem", marginTop: "1.2rem"
-          }}>
+          }
+          }>
             © 2024 Arusha City Council — Health Projects Monitoring System
-          </p>
-        </div>
-      </div>
+          </p >
+        </div >
+      </div >
 
       {/* Spinner CSS */}
-      <style>{`
+      < style > {`
         @keyframes spin {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
         }
-      `}</style>
-    </div>
+      `}</style >
+    </div >
   );
 }

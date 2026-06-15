@@ -72,7 +72,7 @@ export default function MedicalNotifications() {
         try { await api.post("/auth/logout"); } catch (e) { }
         localStorage.removeItem("token");
         localStorage.removeItem("user");
-        navigate("/login");
+        navigate("/");
     };
 
     const filtered = notifications.filter(n => {
@@ -142,7 +142,7 @@ export default function MedicalNotifications() {
                     borderRadius: 6, fontSize: "0.65rem", color: "#CE93D8", fontWeight: 600,
                     letterSpacing: "0.06em", textTransform: "uppercase", textAlign: "center"
                 }}>
-                    🩺 Medical Officer
+                    Code Medical Officer
                 </div>
                 {NAVITEMS.map(section => (
                     <div key={section.section}>
@@ -200,12 +200,21 @@ export default function MedicalNotifications() {
                 </div>
             </div>
 
-            {/* MAIN */}
-            <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
+            {/* MAIN CONTAINER */}
+            <div style={{ 
+                flex: 1, 
+                marginLeft: 240, 
+                display: "flex", 
+                flexDirection: "column", 
+                alignItems: "center" /* FIX 1: Centers the direct sub-children horizontally */
+            }}>
+                
+                {/* STICKY TOPBAR */}
                 <div style={{
                     background: "#fff", borderBottom: "1px solid #E0E8E0", padding: "0 1.6rem",
                     height: 58, display: "flex", alignItems: "center", justifyContent: "space-between",
-                    position: "sticky", top: 0, zIndex: 50
+                    position: "sticky", top: 0, zIndex: 50,
+                    width: "100%", boxSizing: "border-box" /* FIX 2: Ensures the bar stretches across safely */
                 }}>
                     <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
                         Notifications
@@ -225,7 +234,13 @@ export default function MedicalNotifications() {
                     </div>
                 </div>
 
-                <div style={{ padding: "1.5rem" }}>
+                {/* INNER CONTENT WRAPPER */}
+                <div style={{ 
+                    padding: "1.5rem", 
+                    width: "100%", 
+                    maxWidth: "1100px", 
+                    boxSizing: "border-box" /* FIX 3: Removed duplicate "margin: 0 auto" layout conflict markers */
+                }}>
 
                     {/* Header */}
                     <div style={{
@@ -257,7 +272,7 @@ export default function MedicalNotifications() {
 
                     {/* Stats */}
                     <div style={{
-                        display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))",
+                        display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(180px,1fr))",
                         gap: "0.8rem", marginBottom: "1.2rem"
                     }}>
                         {[

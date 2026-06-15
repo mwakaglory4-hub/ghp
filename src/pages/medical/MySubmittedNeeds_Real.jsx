@@ -92,7 +92,7 @@ export default function MySubmittedNeeds() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const stats = {
@@ -189,7 +189,7 @@ export default function MySubmittedNeeds() {
                   <span style={{
                     background: "#C62828", color: "#fff", fontSize: "0.58rem",
                     fontWeight: 700, padding: "1px 6px", borderRadius: 10
-                  }}>{item.badge}</span>
+                  }} nesting-badge="true">{item.badge}</span>
                 )}
               </div>
             ))}
@@ -273,37 +273,54 @@ export default function MySubmittedNeeds() {
             </button>
           </div>
 
-          {/* Stats */}
+          {/* Stats Wrapper - Centered using Flexbox */}
           <div style={{
-            display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(140px,1fr))",
-            gap: "0.8rem", marginBottom: "1.2rem"
+            display: "flex",
+            justifyContent: "center",
+            width: "100%",
+            marginBottom: "1.2rem"
           }}>
-            {[
-              { icon: "fa-list", bg: "#F3E5F5", color: "#6A1B9A", num: stats.total, label: "Total Submitted" },
-              { icon: "fa-inbox", bg: "#E3F2FD", color: "#1565C0", num: stats.received, label: "Received" },
-              { icon: "fa-spinner", bg: "#FFF3E0", color: "#E65100", num: stats.inprogress, label: "In Progress" },
-              { icon: "fa-check-circle", bg: "#E8F5E9", color: "#1B5E20", num: stats.approved, label: "Approved" },
-              { icon: "fa-times-circle", bg: "#FFEBEE", color: "#C62828", num: stats.rejected, label: "Rejected" },
-            ].map(s => (
-              <div key={s.label} style={{
-                background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
-                border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem"
-              }}>
-                <div style={{
-                  width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
-                  display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem"
+            <div style={{
+              display: "grid", 
+              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+              gap: "0.8rem", 
+              width: "100%",
+              maxWidth: "900px" // Inazuia kadi zisivutike sana kwenye screen kubwa
+            }}>
+              {[
+                { icon: "fa-list", bg: "#F3E5F5", color: "#6A1B9A", num: stats.total, label: "Total Submitted" },
+                { icon: "fa-inbox", bg: "#E3F2FD", color: "#1565C0", num: stats.received, label: "Received" },
+                { icon: "fa-spinner", bg: "#FFF3E0", color: "#E65100", num: stats.inprogress, label: "In Progress" },
+                { icon: "fa-check-circle", bg: "#E8F5E9", color: "#1B5E20", num: stats.approved, label: "Approved" },
+                { icon: "fa-times-circle", bg: "#FFEBEE", color: "#C62828", num: stats.rejected, label: "Rejected" },
+              ].map(s => (
+                <div key={s.label} style={{
+                  background: "#fff", borderRadius: 10, padding: "0.8rem 1rem",
+                  border: "1px solid #E0E8E0", display: "flex", alignItems: "center", gap: "0.7rem",
+                  justifyContent: "center" // Inahakikisha content nzima ya kadi inakaa center
                 }}>
-                  <i className={`fas ${s.icon}`}></i>
-                </div>
-                <div>
                   <div style={{
-                    fontFamily: "'Playfair Display',serif", fontSize: "1.2rem",
-                    fontWeight: 700, color: "#0D1F0F", lineHeight: 1
-                  }}>{s.num}</div>
-                  <div style={{ fontSize: "0.65rem", color: "#6B8070" }}>{s.label}</div>
+                    width: 36, height: 36, borderRadius: 8, background: s.bg, color: s.color,
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.88rem",
+                    flexShrink: 0
+                  }}>
+                    <i className={`fas ${s.icon}`}></i>
+                  </div>
+                  <div style={{ 
+                    display: "flex", 
+                    flexDirection: "column", 
+                    justifyContent: "center",
+                    textAlign: "left"
+                  }}>
+                    <div style={{
+                      fontFamily: "'Playfair Display',serif", fontSize: "1.2rem",
+                      fontWeight: 700, color: "#0D1F0F", lineHeight: 1
+                    }}>{s.num}</div>
+                    <div style={{ fontSize: "0.65rem", color: "#6B8070", marginTop: 2 }}>{s.label}</div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
           {/* Filters */}
@@ -666,99 +683,70 @@ export default function MySubmittedNeeds() {
                       {submitError}
                     </div>
                   )}
-                  {[
-                    {
-                      label: "Need Title", required: true, content:
-                        <input value={form.title}
-                          onChange={e => setForm({ ...form, title: e.target.value })}
-                          placeholder="e.g. Procurement of Dialysis Machine"
-                          style={inputStyle} />
-                    },
-                    {
-                      label: "Need Type", required: true, content:
-                        <select value={form.type}
-                          onChange={e => setForm({ ...form, type: e.target.value })}
-                          style={inputStyle}>
-                          <option value="">-- Select Type --</option>
-                          <option value="equipment">Medical Equipment</option>
-                          <option value="construction">Construction / Renovation</option>
-                          <option value="medicine">Medicine & Pharmaceuticals</option>
-                          <option value="other">Other</option>
-                        </select>
-                    },
-                    {
-                      label: "Description", required: true, content:
-                        <textarea value={form.description}
-                          onChange={e => setForm({ ...form, description: e.target.value })}
-                          rows={3} placeholder="Describe the need in detail..."
-                          style={{ ...inputStyle, resize: "vertical" }} />
-                    },
-                    {
-                      label: "Quantity Needed", required: false, content:
-                        <input value={form.quantity}
-                          onChange={e => setForm({ ...form, quantity: e.target.value })}
-                          placeholder="e.g. 2 units, 500 bottles"
-                          style={inputStyle} />
-                    },
-                  ].map(f => (
-                    <div key={f.label} style={{ marginBottom: "1rem" }}>
-                      <label style={{
-                        display: "block", fontSize: "0.76rem", fontWeight: 600,
-                        color: "#3A4F3C", marginBottom: 4
-                      }}>
-                        {f.label}
-                        {f.required && <span style={{ color: "#C62828" }}> *</span>}
-                        {!f.required && <span style={{ color: "#9E9E9E", fontWeight: 400 }}> (Optional)</span>}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#3A4F3C", marginBottom: 6 }}>
+                        Need Title <span style={{ color: "#C62828" }}>*</span>
                       </label>
-                      {f.content}
+                      <input value={form.title}
+                        onChange={e => setForm({ ...form, title: e.target.value })}
+                        placeholder="e.g. Procurement of Dialysis Machine"
+                        style={inputStyle} />
                     </div>
-                  ))}
-
-                  {/* Priority */}
-                  <div style={{ marginBottom: "1.2rem" }}>
-                    <label style={{
-                      display: "block", fontSize: "0.76rem", fontWeight: 600,
-                      color: "#3A4F3C", marginBottom: 4
-                    }}>
-                      Priority Level <span style={{ color: "#C62828" }}>*</span>
-                    </label>
-                    <div style={{ display: "flex", gap: "0.6rem" }}>
-                      {[
-                        { key: "high", label: "🔴 High", bg: "#FFEBEE", color: "#C62828", border: "#C62828" },
-                        { key: "medium", label: "🟡 Medium", bg: "#FFF3E0", color: "#E65100", border: "#E65100" },
-                        { key: "low", label: "🟢 Low", bg: "#E8F5E9", color: "#1B5E20", border: "#1B5E20" },
-                      ].map(p => (
-                        <button key={p.key} onClick={() => setForm({ ...form, priority: p.key })}
-                          style={{
-                            flex: 1, padding: "0.5rem", borderRadius: 8, cursor: "pointer",
-                            fontFamily: "'DM Sans',sans-serif", fontSize: "0.75rem", fontWeight: 600,
-                            border: form.priority === p.key ? `1.5px solid ${p.border}` : "1.5px solid #E8EDE8",
-                            background: form.priority === p.key ? p.bg : "#fff",
-                            color: form.priority === p.key ? p.color : "#6B8070"
-                          }}>
-                          {p.label}
-                        </button>
-                      ))}
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#3A4F3C", marginBottom: 6 }}>
+                        Need Type <span style={{ color: "#C62828" }}>*</span>
+                      </label>
+                      <select value={form.type}
+                        onChange={e => setForm({ ...form, type: e.target.value })}
+                        style={inputStyle}>
+                        <option value="">Select Type</option>
+                        <option value="equipment">Medical Equipment</option>
+                        <option value="construction">Construction / Renovation</option>
+                        <option value="medicine">Medicine & Pharmaceuticals</option>
+                        <option value="other">Other</option>
+                      </select>
                     </div>
-                  </div>
-
-                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.7rem" }}>
-                    <button onClick={closeSubmitModal}
-                      style={{
-                        padding: "0.5rem 1.1rem", borderRadius: 7,
-                        border: "1.5px solid #D4DDD4", background: "#fff",
-                        cursor: "pointer", fontSize: "0.83rem",
-                        fontFamily: "'DM Sans',sans-serif"
-                      }}>Cancel</button>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#3A4F3C", marginBottom: 6 }}>
+                        Quantity (Optional)
+                      </label>
+                      <input type="number" value={form.quantity}
+                        onChange={e => setForm({ ...form, quantity: e.target.value })}
+                        placeholder="e.g. 10"
+                        style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#3A4F3C", marginBottom: 6 }}>
+                        Priority Level <span style={{ color: "#C62828" }}>*</span>
+                      </label>
+                      <select value={form.priority}
+                        onChange={e => setForm({ ...form, priority: e.target.value })}
+                        style={inputStyle}>
+                        <option value="">Select Priority</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label style={{ display: "block", fontSize: "0.78rem", fontWeight: 600, color: "#3A4F3C", marginBottom: 6 }}>
+                        Description <span style={{ color: "#C62828" }}>*</span>
+                      </label>
+                      <textarea value={form.description}
+                        onChange={e => setForm({ ...form, description: e.target.value })}
+                        placeholder="Describe the need in detail..."
+                        rows={4}
+                        style={{ ...inputStyle, resize: "vertical" }} />
+                    </div>
                     <button onClick={handleSubmit} disabled={submitLoading}
                       style={{
-                        padding: "0.5rem 1.2rem", borderRadius: 7, background: "#6A1B9A",
-                        color: "#fff", border: "none", cursor: "pointer", fontWeight: 600,
-                        fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
-                        display: "flex", alignItems: "center", gap: 5
+                        background: "#6A1B9A", color: "#fff", border: "none",
+                        padding: "0.65rem", borderRadius: 8, fontSize: "0.85rem", fontWeight: 600,
+                        cursor: submitLoading ? "not-allowed" : "pointer", opacity: submitLoading ? 0.7 : 1,
+                        fontFamily: "'DM Sans',sans-serif", marginTop: "0.5rem"
                       }}>
-                      {submitLoading ? "Submitting..." :
-                        <><i className="fas fa-paper-plane"></i>Submit Need</>}
+                      {submitLoading ? "Submitting..." : "Submit Need"}
                     </button>
                   </div>
                 </>
@@ -767,7 +755,7 @@ export default function MySubmittedNeeds() {
           </div>
         </div>
       )}
-      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
+
     </div>
   );
 }

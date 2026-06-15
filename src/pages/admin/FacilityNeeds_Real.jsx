@@ -90,7 +90,7 @@ export default function FacilityNeeds() {
     try { await api.post("/auth/logout"); } catch (e) { }
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
   };
 
   const filtered = needs.filter(n =>
@@ -226,11 +226,11 @@ export default function FacilityNeeds() {
         </div>
       </div>
 
-      {/* MAIN */}
-      <div style={{ flex: 1, marginLeft: 240, display: "flex", flexDirection: "column" }}>
+      {/* MAIN (Nimeongeza width 100% na overflow ya kuficha black space) */}
+      <div style={{ flex: 1, marginLeft: 240, width: "calc(100% - 240px)", display: "flex", flexDirection: "column", minWidth: 0 }}>
         <div style={{
           background: "#fff", borderBottom: "1px solid #E0E8E0", padding: "0 1.6rem",
-          height: 58, display: "flex", alignItems: "center", justifyContent: "space-between",
+          height: 58, display: "flex", alignItems: "center", justifyBetween: "space-between",
           position: "sticky", top: 0, zIndex: 50
         }}>
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
@@ -341,8 +341,8 @@ export default function FacilityNeeds() {
             ))}
           </div>
 
-          {/* Table */}
-          <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden" }}>
+          {/* Table (Nimehakikisha hapa inajaa 100%) */}
+          <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", overflow: "hidden", width: "100%" }}>
             <div style={{
               padding: "0.9rem 1.2rem", borderBottom: "1px solid #F0F4F0",
               display: "flex", justifyContent: "space-between", alignItems: "center"
@@ -366,15 +366,17 @@ export default function FacilityNeeds() {
                 Loading needs...
               </div>
             ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.78rem" }}>
+              <div style={{ overflowX: "auto", width: "100%" }}>
+                <table style={{ width: "100%", minWidth: "100%", borderCollapse: "collapse", fontSize: "0.78rem" }}>
                   <thead>
                     <tr style={{ background: "#F3F6F3" }}>
                       {["#", "Need Title", "Type", "Facility", "Submitted By",
                         "Priority", "Status", "Date", "Actions"].map(h => (
                           <th key={h} style={{
-                            padding: "0.65rem 0.9rem", textAlign: "left",
-                            fontWeight: 600, color: "#6B8070", fontSize: "0.7rem",
+                            padding: "0.75rem 0.9rem", textAlign: "left",
+                            fontWeight: 700, 
+                            color: "#000000", // Imesafishwa kuwa PURE BLACK hapa rfk
+                            fontSize: "0.75rem",
                             textTransform: "uppercase", letterSpacing: "0.04em",
                             borderBottom: "2px solid #E0E8E0", whiteSpace: "nowrap"
                           }}>{h}</th>
@@ -396,11 +398,11 @@ export default function FacilityNeeds() {
                     ) : filtered.map((n, i) => (
                       <tr key={n.id} style={{ borderBottom: "1px solid #F3F6F3" }}>
                         <td style={{
-                          padding: "0.75rem 0.9rem", color: "#6B8070",
+                          padding: "0.75rem 0.9rem", color: "#000000", // Imesafishwa kuwa PURE BLACK
                           fontSize: "0.75rem"
                         }}>{i + 1}</td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
-                          <div style={{ fontWeight: 600, fontSize: "0.8rem" }}>{n.need_title}</div>
+                          <div style={{ fontWeight: 700, fontSize: "0.8rem", color: "#000000" }}>{n.need_title}</div> {/* Pure Black */}
                           {n.linked_project && (
                             <div style={{ fontSize: "0.65rem", color: "#1B5E20", marginTop: 2 }}>
                               <i className="fas fa-link" style={{ marginRight: 3 }}></i>
@@ -410,9 +412,9 @@ export default function FacilityNeeds() {
                         </td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
                           <span style={{
-                            background: "#F3F6F3", color: "#3A4F3C",
+                            background: "#F3F6F3", color: "#000000", // Pure Black kwenye maandishi ya aina
                             fontSize: "0.7rem", padding: "2px 7px", borderRadius: 6,
-                            display: "inline-flex", alignItems: "center", gap: 3
+                            display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 600
                           }}>
                             <i className={`fas ${TYPE_CONFIG[n.need_type]?.icon || "fa-box"}`}
                               style={{ fontSize: "0.65rem" }}></i>
@@ -421,11 +423,11 @@ export default function FacilityNeeds() {
                         </td>
                         <td style={{
                           padding: "0.75rem 0.9rem", fontSize: "0.75rem",
-                          color: "#6B8070", maxWidth: 150
+                          color: "#000000", maxWidth: 150, fontWeight: 500 // Pure Black
                         }}>
                           {n.facility?.facility_name || "—"}
                         </td>
-                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.75rem", color: "#6B8070" }}>
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.75rem", color: "#000000", fontWeight: 500 }}> {/* Pure Black */}
                           {n.submitted_by?.name || "—"}
                         </td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
@@ -448,7 +450,7 @@ export default function FacilityNeeds() {
                             {STATUS_CONFIG[n.status]?.label || n.status}
                           </span>
                         </td>
-                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.72rem", color: "#6B8070" }}>
+                        <td style={{ padding: "0.75rem 0.9rem", fontSize: "0.72rem", color: "#000000" }}> {/* Pure Black */}
                           {n.created_at?.substring(0, 10) || "—"}
                         </td>
                         <td style={{ padding: "0.75rem 0.9rem" }}>
@@ -670,32 +672,27 @@ export default function FacilityNeeds() {
                     resize: "vertical", boxSizing: "border-box"
                   }} />
               </div>
-            </div>
-            <div style={{
-              padding: "1rem 1.4rem", borderTop: "1px solid #E8EDE8",
-              display: "flex", justifyContent: "flex-end", gap: "0.7rem"
-            }}>
-              <button onClick={() => setRespondModal(false)}
-                style={{
-                  padding: "0.5rem 1.1rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "#fff",
-                  cursor: "pointer", fontSize: "0.83rem",
-                  fontFamily: "'DM Sans',sans-serif"
-                }}>Cancel</button>
-              <button onClick={submitResponse} disabled={respondLoading}
-                style={{
-                  padding: "0.5rem 1.2rem", borderRadius: 7, background: "#1B5E20",
-                  color: "#fff", border: "none", cursor: "pointer", fontWeight: 600,
-                  fontSize: "0.83rem", fontFamily: "'DM Sans',sans-serif",
-                  display: "flex", alignItems: "center", gap: 5
-                }}>
-                {respondLoading ? "Sending..." : <><i className="fas fa-paper-plane"></i>Send Response</>}
-              </button>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+                <button onClick={() => setRespondModal(false)}
+                  style={{
+                    padding: "0.55rem 1rem", border: "1px solid #D4DDD4", background: "#fff",
+                    borderRadius: 8, fontSize: "0.82rem", fontWeight: 600, cursor: "pointer",
+                    fontFamily: "'DM Sans',sans-serif", color: "#6B8070"
+                  }}>Cancel</button>
+                <button onClick={submitResponse} disabled={respondLoading}
+                  style={{
+                    padding: "0.55rem 1.2rem", border: "none", background: "#1B5E20",
+                    color: "#fff", borderRadius: 8, fontSize: "0.82rem", fontWeight: 600,
+                    cursor: "pointer", fontFamily: "'DM Sans',sans-serif",
+                    display: "flex", alignItems: "center", gap: 5
+                  }}>
+                  {respondLoading ? "Submitting..." : "Submit Response"}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
-      <style>{`@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

@@ -43,6 +43,7 @@ class ProjectUpdateController extends Controller
     }
 
     // ── SUBMIT PROGRESS UPDATE (Coordinator) ──
+    // ✨ IMEREKEBISHWA: Kuondoa mgongano wa string kwenye ubadilishaji wa bajeti
     public function store(Request $request)
     {
         $request->validate([
@@ -55,6 +56,7 @@ class ProjectUpdateController extends Controller
             'photo'               => 'nullable|string',
         ]);
 
+        // Tunapakia mradi pekee bila kuitisha eager loading ya budget ili kuzuia mgongano wa string
         $project = HealthProject::findOrFail($request->project_id);
 
         // Validate progress is not less than current
@@ -65,7 +67,7 @@ class ProjectUpdateController extends Controller
             ], 400);
         }
 
-        // Create update
+        // Create update record
         $update = ProjectUpdate::create([
             'project_id'          => $request->project_id,
             'progress_percentage' => $request->progress_percentage,
@@ -77,7 +79,7 @@ class ProjectUpdateController extends Controller
             'photo'               => $request->photo,
         ]);
 
-        // Update project progress
+        // Update project progress and status
         $newStatus = $project->status;
         if ($request->progress_percentage >= 100) {
             $newStatus = 'completed';
@@ -90,12 +92,42 @@ class ProjectUpdateController extends Controller
             'status'   => $newStatus,
         ]);
 
-        // Update budget spent amount
-        if ($request->budget_used) {
-            $budget = $project->budget;
-            if ($budget) {
-                $budget->update(['spent_amount' => $request->budget_used]);
+        // ── 🛠 MAREKEBISHO YA BUDGET YALIYONYOOSHWA HAPA ──
+        $inputBudget = $request->has('budget_used') ? floatval($request->budget_used) : 0;
+
+        // Badala ya kutumia $project->budget ambayo inaleta mgongano wa string (kwasababu ya jina la column kufanana na relation),
+        // Tunatafuta rekodi moja kwa moja kwenye table ya budgets kwa kutumia project_id
+        $budget = Budget::where('project_id', $project->id)->first();
+
+        if ($budget) {
+            // Kama $budget iliyopatikana ni Object thabiti ya Eloquent
+            if (is_object($budget)) {
+                $newSpentAmount = floatval($budget->spent_amount) + $inputBudget;
+                $budget->update([
+                    'spent_amount' => $newSpentAmount
+                ]);
+            } else {
+                // Hali ya dharura: Kama database inairudisha kama string/json kutokana na casting ya ajabu
+                $budgetData = is_string($budget) ? json_decode($budget, true) : $budget;
+                $currentSpent = isset($budgetData['spent_amount']) ? floatval($budgetData['spent_amount']) : 0;
+
+                Budget::where('project_id', $project->id)->update([
+                    'spent_amount' => $currentSpent + $inputBudget
+                ]);
             }
+        } else {
+            // Kama mradi ulikua hauna kabisa rekodi kwenye table ya budgets, tunatengeneza mpya
+            // Tunahakikisha tunasoma kwa usalama kiwango kilichotengwa (allocated_amount)
+            $allocated = 0;
+            if (isset($project->budget)) {
+                $allocated = is_object($project->budget) ? ($project->budget->allocated_amount ?? 0) : floatval($project->budget);
+            }
+
+            Budget::create([
+                'project_id'       => $project->id,
+                'allocated_amount' => $allocated > 0 ? $allocated : 0,
+                'spent_amount'     => $inputBudget,
+            ]);
         }
 
         // Notify admin
@@ -132,7 +164,8 @@ class ProjectUpdateController extends Controller
             'success' => true,
             'message' => 'Progress update submitted successfully.',
             'update'  => $update->load('updatedBy'),
-            'project' => $project->fresh(),
+            // Hapa tunapakia upya data zote pamoja na budget ili React iisome mara moja bila makosa
+            'project' => $project->fresh()->load(['facility', 'coordinator', 'budget']),
         ], 201);
     }
 
