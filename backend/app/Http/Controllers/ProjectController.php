@@ -11,32 +11,30 @@ use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
-    // ── GET ALL PROJECTS ──
+    // ── 1. GET ALL PROJECTS (Admin, Coordinator, Medical Officer) ──
     public function index(Request $request)
     {
-        $query = HealthProject::with(['facility', 'coordinator', 'createdBy', 'budget']);
+        // Tumejumuisha 'funder' ili meza ya funders isomewe hapa otomatiki
+        $query = HealthProject::with(['facility', 'coordinator', 'createdBy', 'budget', 'funder']);
 
-        // Filter by status
+        // Filters
         if ($request->has('status') && $request->status !== '') {
             $query->where('status', $request->status);
         }
 
-        // Filter by ward
         if ($request->has('ward') && $request->ward !== '') {
             $query->where('ward', $request->ward);
         }
 
-        // Filter by type
         if ($request->has('type') && $request->type !== '') {
             $query->where('project_type', $request->type);
         }
 
-        // Filter by facility
         if ($request->has('facility_id') && $request->facility_id !== '') {
             $query->where('facility_id', $request->facility_id);
         }
 
-        // Search
+        // Search ya maneno
         if ($request->has('search') && $request->search !== '') {
             $query->where(function ($q) use ($request) {
                 $q->where('project_name', 'like', '%' . $request->search . '%')
@@ -45,19 +43,19 @@ class ProjectController extends Controller
             });
         }
 
-        // If coordinator — show only their projects
+        // Kama anayeomba ni coordinator — aone miradi yake tu
         if ($request->user()->role === 'coordinator') {
             $query->where('coordinator_id', $request->user()->id);
         }
 
-        // If medical officer — show only their facility projects
+        // Kama ni medical officer — aone miradi ya kituo chake tu
         if ($request->user()->role === 'medical_officer') {
             $query->where('facility_id', $request->user()->facility_id);
         }
 
         $projects = $query->orderBy('created_at', 'desc')->get();
 
-        // Auto check overdue for each project
+        // Kuchunguza kama mradi umepitiza muda (Overdue)
         foreach ($projects as $project) {
             $project->checkOverdue();
         }
@@ -69,25 +67,15 @@ class ProjectController extends Controller
         ], 200);
     }
 
-    // ── GET PUBLIC PROJECTS (No Auth — Citizen) ──
-    // ✨ IMEREKEBISHWA: Kuondoa mgongano wa object kwenye budget
+    // ── 2. GET PUBLIC PROJECTS (Wananchi wa kawaida - No Auth) ──
     public function publicIndex(Request $request)
     {
-        $query = HealthProject::with(['facility', 'coordinator'])
+        $query = HealthProject::with(['facility', 'coordinator', 'funder'])
             ->select(
-                'id',
-                'project_name',
-                'project_type',
-                'facility_id',
-                'coordinator_id',
-                'ward',
-                'description',
-                'funding_source',
-                'start_date',
-                'end_date',
-                'budget', // Namba kutoka kwenye health_projects table
-                'progress',
-                'status'
+                'id', 'project_name', 'project_type', 'facility_id',
+                'coordinator_id', 'funder_id', 'ward', 'description',
+                'funding_source', 'start_date', 'end_date', 'budget',
+                'progress', 'status'
             );
 
         if ($request->has('status') && $request->status !== '') {
@@ -114,7 +102,7 @@ class ProjectController extends Controller
         ], 200);
     }
 
-    // ── GET SINGLE PROJECT ──
+    // ── 3. GET SINGLE PROJECT (Mradi mmoja kwa ID) ──
     public function show($id)
     {
         $project = HealthProject::with([
@@ -122,8 +110,9 @@ class ProjectController extends Controller
             'coordinator',
             'createdBy',
             'budget',
-            'updates.updatedBy',
+            'updates.updatedBy', // Hapa tunavuta pia updates zake zote na aliyeweka
             'feedback',
+            'funder',
         ])->findOrFail($id);
 
         return response()->json([
@@ -132,7 +121,7 @@ class ProjectController extends Controller
         ], 200);
     }
 
-    // ── CREATE PROJECT ──
+    // ── 4. CREATE PROJECT (Kutengeneza mradi mpya - Admin) ──
     public function store(Request $request)
     {
         $request->validate([
@@ -143,10 +132,11 @@ class ProjectController extends Controller
             'start_date'     => 'required|date',
             'end_date'       => 'required|date|after:start_date',
             'budget'         => 'required|numeric|min:0',
-            'status'         => 'required|in:planned,ongoing,completed,overdue',
+            'status'         => 'required|string|in:planned,ongoing,completed,overdue',
             'description'    => 'nullable|string',
             'funding_source' => 'nullable|string|max:200',
             'coordinator_id' => 'nullable|exists:users,id',
+            'funder_id'      => 'nullable|exists:funders,id', // Validating funder ID
             'progress'       => 'nullable|integer|min:0|max:100',
         ]);
 
@@ -157,6 +147,7 @@ class ProjectController extends Controller
             'ward'           => $request->ward,
             'description'    => $request->description,
             'funding_source' => $request->funding_source,
+            'funder_id'      => $request->funder_id, // Kusave ID ya funder aliyetumwa
             'start_date'     => $request->start_date,
             'end_date'       => $request->end_date,
             'budget'         => $request->budget,
@@ -166,12 +157,14 @@ class ProjectController extends Controller
             'created_by'     => $request->user()->id,
         ]);
 
+        // Kutengeneza na Kujaza bajeti ya mradi huu otomatiki
         Budget::create([
             'project_id'       => $project->id,
             'allocated_amount' => $request->budget,
             'spent_amount'     => 0,
         ]);
 
+        // Tuma taarifa (Notification) kwa Coordinator aliyetajwa
         if ($request->coordinator_id) {
             Notification::send(
                 $request->coordinator_id,
@@ -187,11 +180,11 @@ class ProjectController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Project created successfully.',
-            'project' => $project->load(['facility', 'coordinator', 'budget']),
+            'project' => $project->load(['facility', 'coordinator', 'budget', 'funder']),
         ], 201);
     }
 
-    // ── UPDATE PROJECT ──
+    // ── 5. UPDATE PROJECT (Kuhariri mradi mzima) ──
     public function update(Request $request, $id)
     {
         $project = HealthProject::findOrFail($id);
@@ -204,34 +197,27 @@ class ProjectController extends Controller
             'start_date'     => 'sometimes|required|date',
             'end_date'       => 'sometimes|required|date|after:start_date',
             'budget'         => 'sometimes|required|numeric|min:0',
-            'status'         => 'sometimes|required|in:planned,ongoing,completed,overdue',
+            'status'         => 'sometimes|required|string|in:planned,ongoing,completed,overdue',
             'description'    => 'nullable|string',
             'funding_source' => 'nullable|string|max:200',
             'coordinator_id' => 'nullable|exists:users,id',
+            'funder_id'      => 'nullable|exists:funders,id',
             'progress'       => 'nullable|integer|min:0|max:100',
         ]);
 
         $oldCoordinatorId = $project->coordinator_id;
 
         $project->update($request->only([
-            'project_name',
-            'project_type',
-            'facility_id',
-            'ward',
-            'description',
-            'funding_source',
-            'start_date',
-            'end_date',
-            'budget',
-            'progress',
-            'status',
-            'coordinator_id',
+            'project_name', 'project_type', 'facility_id', 'ward',
+            'description', 'funding_source', 'funder_id', 'start_date',
+            'end_date', 'budget', 'progress', 'status', 'coordinator_id',
         ]));
 
+        // Kama bajeti mpya imetumwa kwenye ku-update mradi
         if ($request->has('budget')) {
-            $budget = $project->budget;
-            if ($budget) {
-                $budget->update(['allocated_amount' => $request->budget]);
+            $budgetRecord = Budget::where('project_id', $project->id)->first();
+            if ($budgetRecord) {
+                $budgetRecord->update(['allocated_amount' => $request->budget]);
             } else {
                 Budget::create([
                     'project_id'       => $project->id,
@@ -256,11 +242,11 @@ class ProjectController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Project updated successfully.',
-            'project' => $project->load(['facility', 'coordinator', 'budget']),
+            'project' => $project->load(['facility', 'coordinator', 'budget', 'funder']),
         ], 200);
     }
 
-    // ── DELETE PROJECT ──
+    // ── 6. DELETE PROJECT (Kufuta mradi) ──
     public function destroy($id)
     {
         $project = HealthProject::findOrFail($id);
@@ -272,11 +258,10 @@ class ProjectController extends Controller
         ], 200);
     }
 
-    // ── GET PUBLIC STATS ──
+    // ── 7. PUBLIC STATS (Takwimu za Wananchi) ──
     public function publicStats()
     {
         $projects = HealthProject::all();
-
         return response()->json([
             'success' => true,
             'stats'   => [
@@ -290,7 +275,7 @@ class ProjectController extends Controller
         ], 200);
     }
 
-    // ── GET DASHBOARD STATS ──
+    // ── 8. DASHBOARD STATS (Takwimu za Ndani ya Mfumo) ──
     public function stats(Request $request)
     {
         $query = HealthProject::query();
@@ -308,11 +293,11 @@ class ProjectController extends Controller
         return response()->json([
             'success' => true,
             'stats'   => [
-                'total'     => $projects->count(),
-                'planned'   => $projects->where('status', 'planned')->count(),
-                'ongoing'   => $projects->where('status', 'ongoing')->count(),
-                'completed' => $projects->where('status', 'completed')->count(),
-                'overdue'   => $projects->where('status', 'overdue')->count(),
+                'total'        => $projects->count(),
+                'planned'      => $projects->where('status', 'planned')->count(),
+                'ongoing'      => $projects->where('status', 'ongoing')->count(),
+                'completed'    => $projects->where('status', 'completed')->count(),
+                'overdue'      => $projects->where('status', 'overdue')->count(),
                 'total_budget' => $projects->sum('budget'),
             ],
         ], 200);

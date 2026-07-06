@@ -8,6 +8,8 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectUpdateController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\FunderController;
+use App\Http\Controllers\FundingSourceController;
 use Illuminate\Support\Facades\Route;
 
 // ============================================================
@@ -16,6 +18,11 @@ use Illuminate\Support\Facades\Route;
 
 // Authentication
 Route::post('/auth/login', [AuthController::class, 'login']);
+
+// Funder Login & Portal (No auth needed for login)
+Route::post('/funders/login', [FunderController::class, 'login']);
+Route::get('/funders/{funderId}/projects', [FunderController::class, 'getProjects']);
+Route::get('/funders/list', [FunderController::class, 'publicIndex']); // Get list of all funders for admin
 
 // Public Projects & Stats (Citizens can view on Home Portal)
 Route::get('/projects/public', [ProjectController::class, 'publicIndex']);
@@ -52,6 +59,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // ── FACILITIES ────────────────────────────────────
     Route::apiResource('/facilities', FacilityController::class);
+
+    // ── FUNDERS — Management (Admin only, auth required) ──
+    // ── ROUTES ZA WAZI (PUBLIC) ──
+    // Njia ya kuona majina ya wafadhili tu
+    Route::get('/public/funders', [FunderController::class, 'publicIndex']);
+    // Njia ya kuhakiki PIN ya mradi
+    Route::post('/funders/verify-pin', [FunderController::class, 'verifyPin']);
+
+    // ── ROUTES ZA ADMIN (Hapa unaweza kuziweka ndani ya Middleware ya Admin kama unayo) ──
+    Route::apiResource('/admin/funders', FunderController::class);
+
+    
 
     // ── FEEDBACK (Authenticated Users / Admins) ───────
     Route::post('/feedback',             [FeedbackController::class, 'store']); // Hii ni ya ndani ya mfumo

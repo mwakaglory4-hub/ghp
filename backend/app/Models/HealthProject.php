@@ -18,6 +18,7 @@ class HealthProject extends Model
         'ward',
         'description',
         'funding_source',
+        'funding_source_id',
         'start_date',
         'end_date',
         'budget',
@@ -25,6 +26,8 @@ class HealthProject extends Model
         'status',
         'coordinator_id',
         'created_by',
+        'funder_id',
+        'spent_amount',
     ];
 
     protected $casts = [
@@ -89,7 +92,23 @@ class HealthProject extends Model
         return $this->hasMany(Feedback::class, 'project_id');
     }
 
+    // Project belongs to a funder
+    public function funder()
+    {
+        return $this->belongsTo(Funder::class, 'funder_id');
+    }
+
+
     // ── HELPERS ──
+
+    // Get spent amount from budget relationship
+    public function getSpentAmountAttribute()
+    {
+        if ($this->budget) {
+            return $this->budget->spent_amount ?? 0;
+        }
+        return 0;
+    }
 
     // Auto check if project is overdue
     public function checkOverdue(): void
