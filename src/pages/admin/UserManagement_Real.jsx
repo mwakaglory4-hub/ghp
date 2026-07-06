@@ -229,6 +229,7 @@ export default function UserManagement() {
     {
       section: "Management", items: [
         { icon: "fa-users", label: "User Management", path: "/admin/users" },
+        { icon: "fa-hand-holding-usd", label: "Funders Management", path: "/admin/funders" },
         { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
         { icon: "fa-comments", label: "Citizen Feedback", path: "/admin/feedback", badge: 7 },
       ]

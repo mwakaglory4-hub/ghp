@@ -47,8 +47,8 @@ export default function CitizenFeedback() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   // ✨ IMEREKEBISHWA: Sasa inasikiliza pia mabadiliko ya "search" ili kuvuta data sahihi
-  useEffect(() => { 
-    fetchFeedbacks(); 
+  useEffect(() => {
+    fetchFeedbacks();
   }, [statusF, catF, ratingF, search]);
 
   const fetchFeedbacks = async () => {
@@ -59,7 +59,7 @@ export default function CitizenFeedback() {
       if (catF) params.category = catF;
       if (ratingF) params.rating = ratingF;
       if (search) params.search = search;
-      
+
       const res = await api.get("/feedback", { params });
       const fetched = res.data.feedback || [];
       setFeedback(fetched);
@@ -153,6 +153,7 @@ export default function CitizenFeedback() {
     {
       section: "Management", items: [
         { icon: "fa-users", label: "User Management", path: "/admin/users" },
+        { icon: "fa-hand-holding-usd", label: "Funders Management", path: "/admin/funders" },
         { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
         {
           icon: "fa-comments", label: "Citizen Feedback", path: "/admin/feedback",

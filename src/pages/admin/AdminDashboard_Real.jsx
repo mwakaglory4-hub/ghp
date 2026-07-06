@@ -176,6 +176,7 @@ export default function AdminDashboard() {
     {
       section: "Management", items: [
         { icon: "fa-users", label: "User Management", path: "/admin/users" },
+        { icon: "fa-hand-holding-usd", label: "Funders Management", path: "/admin/funders" },
         { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
         { icon: "fa-comments", label: "Citizen Feedback", path: "/admin/feedback", badge: 7 },
       ]
@@ -184,7 +185,7 @@ export default function AdminDashboard() {
       section: "Reports", items: [
         { icon: "fa-chart-bar", label: "Reports", path: "/admin/reports" },
         { icon: "fa-bell", label: "Notifications", path: "/admin/notifications", badge: unreadCount },
-        { icon: "fa-cog", label: "Settings", path: "/admin/settings" },
+        { icon: "fa-cog", label: "My Profile", path: "/admin/settings" },
       ]
     },
   ];

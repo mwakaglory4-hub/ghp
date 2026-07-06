@@ -12,7 +12,7 @@ const STATUS_COLOR = {
 // Format kulingana na ukubwa wa fedha (Billion, Million, au Elfu)
 function fmt(n) {
   if (!n) return "TSh 0";
-  
+
   let actualNumber = 0;
   if (typeof n === 'object') {
     actualNumber = n.allocated_amount || n.amount || n.spent_amount || 0;
@@ -22,7 +22,7 @@ function fmt(n) {
 
   actualNumber = Number(actualNumber);
   if (isNaN(actualNumber) || actualNumber === 0) return "TSh 0";
-  
+
   if (actualNumber >= 1e9) return `TSh ${(actualNumber / 1e9).toFixed(1)}B`;
   if (actualNumber >= 1e6) return `TSh ${(actualNumber / 1e6).toFixed(0)}M`;
   return `TSh ${actualNumber.toLocaleString()}`;
@@ -49,12 +49,18 @@ export default function Reports() {
   const [statusF, setStatusF] = useState("");
   const [wardF, setWardF] = useState("");
   const [typeF, setTypeF] = useState("");
+
+  // ✨ Tumeongeza State kwa ajili ya Funder Filter na Orodha ya Funders
+  const [funderF, setFunderF] = useState("");
+  const [funders, setFunders] = useState([]);
+
   const [printing, setPrinting] = useState(false);
   const [activeNav, setActiveNav] = useState("Reports");
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  useEffect(() => { fetchReportData(); }, [statusF, wardF, typeF]);
+  // ✨ Tumeongeza funderF hapa ili ripoti ijirudishe upya kila Funder akibadilishwa
+  useEffect(() => { fetchReportData(); }, [statusF, wardF, typeF, funderF]);
 
   const fetchReportData = async () => {
     setLoading(true);
@@ -63,13 +69,20 @@ export default function Reports() {
       if (statusF) params.status = statusF;
       if (wardF) params.ward = wardF;
       if (typeF) params.type = typeF;
+      if (funderF) params.funding_source = funderF; // ✨ Inatuma filter ya funder kwenda backend
 
-      const [projectsRes, statsRes] = await Promise.all([
+      const [projectsRes, statsRes, fundersRes] = await Promise.all([
         api.get("/projects", { params }),
         api.get("/projects/stats"),
+        api.get("/admin/funders"), // ✨ Tunavuta funders waliopo kwenye database
       ]);
+
       setProjects(projectsRes.data.projects || []);
       setStats(statsRes.data.stats || {});
+
+      if (fundersRes.data && fundersRes.data.success) {
+        setFunders(fundersRes.data.funders || []);
+      }
     } catch (err) {
       console.error("Error fetching report data:", err);
     } finally {
@@ -82,25 +95,22 @@ export default function Reports() {
     setTimeout(() => { window.print(); setPrinting(false); }, 300);
   };
 
-  // --- MAREKEBISHO YA HESABU KUKAMATA SEHEMU ZOTE MBILI ---
   const totalBudget = projects.reduce((a, p) => {
-    // Angalia kama ipo ndani ya p.budget AU ipo juu moja kwa moja kama p.allocated_amount
-    const amt = p.budget 
-      ? (p.budget.allocated_amount || p.budget.amount || 0) 
+    const amt = p.budget
+      ? (p.budget.allocated_amount || p.budget.amount || 0)
       : (p.allocated_amount || p.amount || 0);
     return a + parseFloat(amt);
   }, 0);
 
   const totalSpent = projects.reduce((a, p) => {
-    // Angalia kama ipo ndani ya p.budget AU ipo juu moja kwa moja kama p.spent_amount
-    const spent = p.budget 
-      ? (p.budget.spent_amount || 0) 
+    const spent = p.budget
+      ? (p.budget.spent_amount || 0)
       : (p.spent_amount || 0);
     return a + parseFloat(spent);
   }, 0);
 
   const totalRemaining = totalBudget - totalSpent;
-  
+
   const avgProgress = projects.length
     ? Math.round(projects.reduce((a, p) => a + (p.progress || 0), 0) / projects.length) : 0;
 
@@ -121,8 +131,7 @@ export default function Reports() {
     },
     {
       section: "Management", items: [
-        { icon: "fa-users", label: "User Management", path: "/admin/users" },
-        { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
+        { icon: "fa-users", label: "User Management", path: "/admin/users" }, { icon: "fa-hand-holding-usd", label: "Funders Management", path: "/admin/funders" }, { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
         { icon: "fa-comments", label: "Citizen Feedback", path: "/admin/feedback", badge: 7 },
       ]
     },
@@ -178,7 +187,7 @@ export default function Reports() {
 
       {/* MAIN CONTAINER */}
       <div style={{ flex: 1, marginLeft: 240, width: "calc(100vw - 240px)", display: "flex", flexDirection: "column" }}>
-        
+
         {/* TOP BAR */}
         <div style={{ background: "#fff", borderBottom: "1px solid #E0E8E0", padding: "0 1.6rem", height: 58, display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 50, width: "100%" }}>
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>System Reports</div>
@@ -191,7 +200,7 @@ export default function Reports() {
 
         {/* CONTENT AREA */}
         <div style={{ padding: "1.5rem", width: "100%", boxSizing: "border-box" }}>
-          
+
           {/* HEADER SECT */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", width: "100%" }}>
             <div>
@@ -224,16 +233,16 @@ export default function Reports() {
           </div>
 
           {/* FILTERS */}
-          <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", padding: "1.2rem", marginBottom: "1.5rem", display: "flex", gap: "1rem", width: "100%", boxSizing: "border-box", alignItems: "center" }}>
-            <select value={statusF} onChange={e => setStatusF(e.target.value)} style={{ flex: 1, padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
+          <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #E0E8E0", padding: "1.2rem", marginBottom: "1.5rem", display: "flex", gap: "1rem", width: "100%", boxSizing: "border-box", alignItems: "center", flexWrap: "wrap" }}>
+            <select value={statusF} onChange={e => setStatusF(e.target.value)} style={{ flex: 1, minWidth: "150px", padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
               <option value="">Filter by Status (All)</option>
               <option value="planned">Planned</option>
               <option value="ongoing">Ongoing</option>
               <option value="completed">Completed</option>
               <option value="overdue">Overdue</option>
             </select>
-            
-            <select value={wardF} onChange={e => setWardF(e.target.value)} style={{ flex: 1, padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
+
+            <select value={wardF} onChange={e => setWardF(e.target.value)} style={{ flex: 1, minWidth: "150px", padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
               <option value="">Filter by Ward (All)</option>
               <option value="Kaloleni">Kaloleni</option>
               <option value="Kati">Kati</option>
@@ -244,7 +253,7 @@ export default function Reports() {
               <option value="Engutoto">Engutoto</option>
             </select>
 
-            <select value={typeF} onChange={e => setTypeF(e.target.value)} style={{ flex: 1, padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
+            <select value={typeF} onChange={e => setTypeF(e.target.value)} style={{ flex: 1, minWidth: "150px", padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
               <option value="">Filter by Type (All)</option>
               <option value="construction">Construction</option>
               <option value="equipment">Equipment</option>
@@ -252,7 +261,15 @@ export default function Reports() {
               <option value="renovation">Renovation</option>
             </select>
 
-            <button onClick={() => { setStatusF(""); setWardF(""); setTypeF(""); }} style={{ padding: "0.6rem 1.2rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#6B8070", cursor: "pointer", fontWeight: 500 }}>
+            {/* ✨ MPYA: Dropdown ya kuchuja ripoti kwa misingi ya Wafadhili waliopo kwenye Database */}
+            <select value={funderF} onChange={e => setFunderF(e.target.value)} style={{ flex: 1, minWidth: "150px", padding: "0.6rem 1rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#3A4F3C", outline: "none" }}>
+              <option value="">Filter by Funder (All)</option>
+              {funders.map(f => (
+                <option key={f.id} value={f.name}>{f.name}</option>
+              ))}
+            </select>
+
+            <button onClick={() => { setStatusF(""); setWardF(""); setTypeF(""); setFunderF(""); }} style={{ padding: "0.6rem 1.2rem", border: "1.5px solid #D4DDD4", borderRadius: 8, fontSize: "0.85rem", background: "#fff", color: "#6B8070", cursor: "pointer", fontWeight: 500 }}>
               <i className="fas fa-times"></i> Clear Filters
             </button>
           </div>
@@ -281,15 +298,14 @@ export default function Reports() {
                       <td colSpan={8} style={{ textAlign: "center", padding: "3rem", color: "#6B8070" }}>No data matching filters found.</td>
                     </tr>
                   ) : projects.map((p, i) => {
-                    // --- MAREKEBISHO KWENYE MAP YA TABLE ---
-                    const b = p.budget 
-                      ? parseFloat(p.budget.allocated_amount || p.budget.amount || 0) 
+                    const b = p.budget
+                      ? parseFloat(p.budget.allocated_amount || p.budget.amount || 0)
                       : parseFloat(p.allocated_amount || p.amount || 0);
 
-                    const s = p.budget 
-                      ? parseFloat(p.budget.spent_amount || 0) 
+                    const s = p.budget
+                      ? parseFloat(p.budget.spent_amount || 0)
                       : parseFloat(p.spent_amount || 0);
-                      
+
                     const rem = b - s;
 
                     return (

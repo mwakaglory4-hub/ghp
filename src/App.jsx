@@ -5,12 +5,18 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import HomePage from "./pages/public/HomePage";
 import LoginPage from "./pages/auth/LoginPage_Real";
 
+// ── FUNDER (MPYA) ───────────────────────────────────────────
+// Kumbuka: Hakikisha path ya faili lako jipya la FunderDashboard ipo sahihi hapa chini.
+// Kama uliweka kwenye folder la 'pages/public/', iache hivi hivi.
+import FunderDashboard from "./pages/funder/FunderDashboard";
+
 // ── ADMIN ───────────────────────────────────────────────────
 import AdminDashboard from "./pages/admin/AdminDashboard_Real";
 import AdminProjects from "./pages/admin/AdminProjects_Real";
 import AddEditProject from "./pages/admin/AddEditProject_Real";
 import ProjectDetail from "./pages/admin/ProjectDetail_Real";
 import UserManagement from "./pages/admin/UserManagement_Real";
+import FundersManagement from "./pages/admin/FundersManagement";
 import CitizenFeedback from "./pages/admin/CitizenFeedback_Real";
 import Notifications from "./pages/admin/Notifications_Real";
 import FacilityNeeds from "./pages/admin/FacilityNeeds_Real";
@@ -39,6 +45,10 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
 
+        {/* ── FUNDER ROUTE (IMEBADILISHWA) ── */}
+        {/* Sasa hivi mtu akienda /funder/portal itafungua Dashboard Mpya uliyotengeneza */}
+        <Route path="/funder/portal" element={<FunderDashboard />} />
+
         {/* ── ADMIN ── */}
         <Route path="/admin/dashboard" element={
           <ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>
@@ -58,6 +68,8 @@ function App() {
         <Route path="/admin/users" element={
           <ProtectedRoute role="admin"><UserManagement /></ProtectedRoute>
         } />
+        <Route path="/admin/funders" element={
+          <FundersManagement />} />
         <Route path="/admin/feedback" element={
           <ProtectedRoute role="admin"><CitizenFeedback /></ProtectedRoute>
         } />
@@ -86,6 +98,9 @@ function App() {
         } />
         <Route path="/coordinator/notifications" element={
           <ProtectedRoute role="coordinator"><CoordinatorNotifications /></ProtectedRoute>
+        } />
+        <Route path="/coordinator/profile" element={
+          <ProtectedRoute role="coordinator"><CoordinatorDashboard /></ProtectedRoute>
         } />
 
         {/* ── MEDICAL OFFICER ── */}

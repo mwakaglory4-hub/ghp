@@ -120,6 +120,7 @@ export default function FacilityNeeds() {
     {
       section: "Management", items: [
         { icon: "fa-users", label: "User Management", path: "/admin/users" },
+        { icon: "fa-hand-holding-usd", label: "Funders Management", path: "/admin/funders" },
         {
           icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs",
           badge: stats.received
@@ -374,7 +375,7 @@ export default function FacilityNeeds() {
                         "Priority", "Status", "Date", "Actions"].map(h => (
                           <th key={h} style={{
                             padding: "0.75rem 0.9rem", textAlign: "left",
-                            fontWeight: 700, 
+                            fontWeight: 700,
                             color: "#000000", // Imesafishwa kuwa PURE BLACK hapa rfk
                             fontSize: "0.75rem",
                             textTransform: "uppercase", letterSpacing: "0.04em",

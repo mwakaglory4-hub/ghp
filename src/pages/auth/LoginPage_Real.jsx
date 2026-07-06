@@ -28,12 +28,25 @@ export default function LoginPage() {
       if (response.data.success) {
         const { token, user } = response.data;
 
-        // Save token and user to localStorage
-        localStorage.setItem("token", token);
-        localStorage.setItem("user", JSON.stringify(user));
+        // Angalia role ya mtumiaji aliyelogin
+        const role = user?.role || response.data.role;
 
-        // Redirect based on role
-        navigate(response.data.redirect);
+        if (role === "funder") {
+          // ── KAMA NI FUNDER TIBA SEHEMU HII ──
+          // Tunatunza token na data kwa ajili ya Funder Dashboard mpya
+          localStorage.setItem("funderToken", token);
+          localStorage.setItem("funderData", JSON.stringify(user));
+          
+          // Mpeleke moja kwa moja kwenye portal ya funder
+          navigate("/funder/portal");
+        } else {
+          // ── KWA ROLES ZINGINE (Admin, Coordinator, Medical Officer) ──
+          localStorage.setItem("token", token);
+          localStorage.setItem("user", JSON.stringify(user));
+
+          // Inatumia ile dynamic redirect inayotoka kwenye backend
+          navigate(response.data.redirect);
+        }
       }
     } catch (err) {
       if (err.response?.status === 401) {
@@ -44,7 +57,7 @@ export default function LoginPage() {
         setError("Something went wrong. Please try again.");
       }
     } finally {
-      setLoading(false);
+      loading && setLoading(false);
     }
   };
 
@@ -283,26 +296,25 @@ export default function LoginPage() {
                 </button>
               </form>
             </div>
-          </div >
+          </div>
 
           {/* Footer note */}
-          < p style={{
+          <p style={{
             textAlign: "center", color: "rgba(255,255,255,0.4)",
             fontSize: "0.72rem", marginTop: "1.2rem"
-          }
-          }>
+          }}>
             © 2024 Arusha City Council — Health Projects Monitoring System
-          </p >
-        </div >
-      </div >
+          </p>
+        </div>
+      </div>
 
       {/* Spinner CSS */}
-      < style > {`
+      <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
         }
-      `}</style >
-    </div >
+      `}</style>
+    </div>
   );
 }

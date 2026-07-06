@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import api from "../../api/axios";
 
 const STATUS_COLOR = {
@@ -29,6 +29,7 @@ function Badge({ status }) {
 
 export default function CoordinatorDashboard() {
   const navigate = useNavigate();
+  const location = useLocation(); // Inasaidia kusoma URL ya sasa
   const [projects, setProjects] = useState([]);
   const [updates, setUpdates] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -37,7 +38,18 @@ export default function CoordinatorDashboard() {
 
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
-  useEffect(() => { fetchDashboardData(); }, []);
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  // Set active nav item based on URL path automatically
+  useEffect(() => {
+    if (location.pathname === "/coordinator/profile") {
+      setActiveNav("My Profile");
+    } else if (location.pathname === "/coordinator/dashboard") {
+      setActiveNav("Dashboard");
+    }
+  }, [location.pathname]);
 
   const fetchDashboardData = async () => {
     setLoading(true);
@@ -65,15 +77,16 @@ export default function CoordinatorDashboard() {
   };
 
   const stats = {
-    total: projects.length,
-    ongoing: projects.filter(p => p.status === "ongoing").length,
-    completed: projects.filter(p => p.status === "completed").length,
-    overdue: projects.filter(p => p.status === "overdue").length,
-    planned: projects.filter(p => p.status === "planned").length,
-    updates: updates.length,
+    total: projects?.length || 0,
+    ongoing: projects?.filter(p => p.status === "ongoing").length || 0,
+    completed: projects?.filter(p => p.status === "completed").length || 0,
+    overdue: projects?.filter(p => p.status === "overdue").length || 0,
+    planned: projects?.filter(p => p.status === "planned").length || 0,
+    updates: updates?.length || 0,
   };
 
-  const unreadCount = notifications.filter(n => !n.is_read).length;
+  const unreadCount = notifications?.filter(n => !n.is_read).length || 0;
+  const isProfileView = location.pathname === "/coordinator/profile";
 
   const NAVITEMS = [
     { section: "Main", items: [{ icon: "fa-tachometer-alt", label: "Dashboard", path: "/coordinator/dashboard" }] },
@@ -156,15 +169,13 @@ export default function CoordinatorDashboard() {
               <div key={item.label}
                 onClick={() => {
                   setActiveNav(item.label);
-                  if (item.label !== "My Profile") {
-                    navigate(item.path);
-                  }
+                  navigate(item.path);
                 }}
                 style={{
                   display: "flex", alignItems: "center", gap: "0.65rem", padding: "0.6rem 1.2rem",
-                  color: activeNav === item.label ? "#FFAB76" : "rgba(255,255,255,0.6)",
-                  background: activeNav === item.label ? "rgba(230,81,0,0.12)" : "transparent",
-                  borderLeft: activeNav === item.label ? "3px solid #E65100" : "3px solid transparent",
+                  color: location.pathname === item.path ? "#FFAB76" : "rgba(255,255,255,0.6)",
+                  background: location.pathname === item.path ? "rgba(230,81,0,0.12)" : "transparent",
+                  borderLeft: location.pathname === item.path ? "3px solid #E65100" : "3px solid transparent",
                   fontSize: "0.8rem", fontWeight: 500, cursor: "pointer"
                 }}>
                 <i className={`fas ${item.icon}`} style={{ width: 15 }}></i>
@@ -213,7 +224,7 @@ export default function CoordinatorDashboard() {
           position: "sticky", top: 0, zIndex: 50, width: "100%", boxSizing: "border-box"
         }}>
           <div style={{ fontFamily: "'Playfair Display',serif", fontSize: "1rem", color: "#0D1F0F" }}>
-            {activeNav === "My Profile" ? "My Profile" : "Coordinator Dashboard"}
+            {isProfileView ? "My Profile" : "Coordinator Dashboard"}
           </div>
           <div style={{
             display: "flex", alignItems: "center", gap: 7, background: "#F3F6F3",
@@ -232,10 +243,9 @@ export default function CoordinatorDashboard() {
 
         <div style={{ padding: "1.5rem", width: "100%", boxSizing: "border-box" }}>
 
-          {/* CHAGUA KATI YA PROFILE AU DASHBOARD KULINGANA NA SIDEBAR CLICK */}
-          {activeNav === "My Profile" ? (
-            
-            /* VIEW YA PROFILE YA COORDINDATOR */
+          {isProfileView ? (
+
+            /* VIEW YA PROFILE YA COORDINATOR */
             <div style={{ maxWidth: 650, margin: "0 auto", background: "#fff", borderRadius: 16, border: "1px solid #E0E8E0", boxShadow: "0 4px 20px rgba(0,0,0,0.02)", overflow: "hidden" }}>
               <div style={{ background: "linear-gradient(135deg, #0D3B1F, #1B5E20)", padding: "2rem", textAlign: "center", color: "#fff", position: "relative" }}>
                 <div style={{ width: 80, height: 80, borderRadius: "50%", background: "#E65100", border: "4px solid #fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 700, margin: "0 auto 0.8rem", boxShadow: "0 4px 10px rgba(0,0,0,0.15)" }}>
@@ -263,7 +273,7 @@ export default function CoordinatorDashboard() {
                     <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#0D1F0F" }}>{user.created_at?.substring(0, 10) || "Active"}</span>
                   </div>
                 </div>
-                <button onClick={() => setActiveNav("Dashboard")} style={{ background: "#F3F6F3", color: "#0D3B1F", border: "none", width: "100%", padding: "0.65rem", borderRadius: 8, fontSize: "0.82rem", fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans',sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                <button onClick={() => navigate("/coordinator/dashboard")} style={{ background: "#F3F6F3", color: "#0D3B1F", border: "none", width: "100%", padding: "0.65rem", borderRadius: 8, fontSize: "0.82rem", fontWeight: 600, cursor: "pointer", fontFamily: "'DM Sans',sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
                   <i className="fas fa-arrow-left"></i> Back to Dashboard
                 </button>
               </div>
@@ -293,14 +303,13 @@ export default function CoordinatorDashboard() {
                   }}>
                     {user.name} 👋
                   </div>
-                  
-                  {/* STATS ZILIZOWEKWA CENTER KWENYE KADI NYEUPE NZURI */}
-                  <div style={{ 
-                    display: "grid", 
-                    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", 
+
+                  {/* Grid iliyoboreshwa ya kadi ndogo */}
+                  <div style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
                     gap: "0.8rem",
-                    justifyContent: "center",
-                    alignItems: "center"
+                    width: "100%"
                   }}>
                     {[
                       { val: stats.ongoing, label: "Active Projects", icon: "fa-spinner", color: "#1B5E20", bg: "#E8F5E9" },
@@ -308,13 +317,13 @@ export default function CoordinatorDashboard() {
                       { val: stats.updates, label: "Updates Submitted", icon: "fa-history", color: "#E65100", bg: "#FFF3E0" },
                       { val: unreadCount, label: "Unread Notifications", icon: "fa-bell", color: "#1565C0", bg: "#E3F2FD" },
                     ].map(s => (
-                      <div key={s.label} style={{ 
-                        background: "rgba(255, 255, 255, 0.95)", 
-                        borderRadius: 10, 
-                        padding: "0.85rem 0.6rem", 
-                        display: "flex", 
+                      <div key={s.label} style={{
+                        background: "rgba(255, 255, 255, 0.95)",
+                        borderRadius: 10,
+                        padding: "0.85rem 0.6rem",
+                        display: "flex",
                         flexDirection: "column",
-                        alignItems: "center", 
+                        alignItems: "center",
                         justifyContent: "center",
                         textAlign: "center",
                         boxShadow: "0 4px 12px rgba(0,0,0,0.05)",

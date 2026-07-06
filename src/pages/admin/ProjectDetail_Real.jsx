@@ -118,8 +118,7 @@ export default function ProjectDetail() {
     },
     {
       section: "Management", items: [
-        { icon: "fa-users", label: "User Management", path: "/admin/users" },
-        { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
+        { icon: "fa-users", label: "User Management", path: "/admin/users" }, { icon: "fa-hand-holding-usd", label: "Funders Management", path: "/admin/funders" }, { icon: "fa-tools", label: "Facility Needs", path: "/admin/facility-needs", badge: 3 },
         { icon: "fa-comments", label: "Citizen Feedback", path: "/admin/feedback", badge: 7 },
       ]
     },
@@ -475,18 +474,18 @@ export default function ProjectDetail() {
                   </span>
                 </div>
                 <div style={{ padding: "1rem 1.1rem" }}>
-                  
+
                   <div style={{
-                    display: "grid", 
+                    display: "grid",
                     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                    gap: "0.8rem", 
+                    gap: "0.8rem",
                     marginBottom: "1rem"
                   }}>
                     {[
                       { icon: "fa-tag", label: "Type", val: project.project_type },
                       { icon: "fa-map-marker-alt", label: "Ward", val: project.ward },
                       { icon: "fa-hospital", label: "Facility", val: project.facility?.facility_name || "—" },
-                      { icon: "fa-dollar-sign", label: "Funding", val: project.funding_source || "—" },
+                      { icon: "fa-dollar-sign", label: "Funding Source", val: project.funder?.name || "—" },
                       { icon: "fa-calendar-alt", label: "Start Date", val: project.start_date },
                       { icon: "fa-calendar-check", label: "End Date", val: project.end_date },
                       {
@@ -506,10 +505,10 @@ export default function ProjectDetail() {
                           {item.label}
                         </div>
                         {/* ✨ MAREKEBISHO YA RANGI YA DATA HAPA (Pure Black `#000000`) */}
-                        <div style={{ 
-                          fontSize: "0.85rem", 
-                          fontWeight: 600, 
-                          color: (item.label === "Type" || item.label === "Facility" || item.label === "Ward" || item.label === "End Date") ? "#000000" : "#0D1F0F" 
+                        <div style={{
+                          fontSize: "0.85rem",
+                          fontWeight: 600,
+                          color: (item.label === "Type" || item.label === "Facility" || item.label === "Ward" || item.label === "End Date") ? "#000000" : "#0D1F0F"
                         }}>
                           {item.val}
                         </div>
