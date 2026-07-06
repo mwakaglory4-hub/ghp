@@ -34,7 +34,6 @@ class User extends Authenticatable
     ];
 
     // ── RELATIONSHIPS ──
-
     // User belongs to a facility (Medical Officer)
     public function facility()
     {
