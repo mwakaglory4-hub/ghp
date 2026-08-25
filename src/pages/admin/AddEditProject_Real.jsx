@@ -162,7 +162,7 @@ export default function AddEditProject() {
   const handleSubmit = async () => {
     if (!validate()) return;
     setLoading(true);
-    
+
     const dataToSend = {
       ...form,
       budget: parseFloat(form.budget),
@@ -285,7 +285,7 @@ export default function AddEditProject() {
                     <input value={form.project_name} onChange={e => update("project_name", e.target.value)} style={inputStyle(errors.project_name)} />
                   </FormGroup>
                 </div>
-                
+
                 <FormGroup label="Project Type" required error={errors.project_type}>
                   <select value={form.project_type} onChange={e => update("project_type", e.target.value)} style={inputStyle(errors.project_type)}>
                     <option value="">-- Select Project Type --</option>
@@ -336,7 +336,7 @@ export default function AddEditProject() {
                 </FormGroup>
 
                 <FormGroup label="Duration">
-                  <input type="text" value={calcDuration(form.start_date, form.end_date)} readOnly style={{ ...inputStyle(false), background: "#F3F6F3" }} />
+                  <input type="text" value={calcDuration(form.start_date, form.end_date)} readOnly style={{ ...inputStyle(false), background: "#373535" }} />
                 </FormGroup>
               </div>
 

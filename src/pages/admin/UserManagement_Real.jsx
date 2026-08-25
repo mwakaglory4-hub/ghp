@@ -846,7 +846,7 @@ export default function UserManagement() {
               <button onClick={() => setUserModal(false)}
                 style={{
                   padding: "0.5rem 1.1rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "red",
+                  border: "1.5px solid #fcfdfc", background: "red",
                   cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>
@@ -911,7 +911,7 @@ export default function UserManagement() {
               <button onClick={() => setDeleteModal(false)}
                 style={{
                   padding: "0.5rem 1.2rem", borderRadius: 7,
-                  border: "1.5px solid #D4DDD4", background: "#fff",
+                  border: "1.5px solid #055a05", background: "#5a0c0c",
                   cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>

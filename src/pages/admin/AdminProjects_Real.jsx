@@ -567,7 +567,7 @@ export default function AdminProjects() {
               <button onClick={() => setDeleteModal(false)}
                 style={{
                   padding: "0.5rem 1.2rem", borderRadius: 7, border: "1.5px solid #D4DDD4",
-                  background: "#fff", cursor: "pointer", fontSize: "0.83rem",
+                  background: "#520404", cursor: "pointer", fontSize: "0.83rem",
                   fontFamily: "'DM Sans',sans-serif"
                 }}>Cancel</button>
               <button onClick={handleDelete} disabled={deleting}
